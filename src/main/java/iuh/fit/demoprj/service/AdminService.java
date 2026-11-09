@@ -28,7 +28,6 @@ public class AdminService {
     private static final List<String> ORDER_STATUSES =
             List.of("NEW", "AWAITING_PAYMENT", "CONFIRMED", "SHIPPING", "COMPLETED", "CANCELLED");
 
-
     private static final Map<String, List<String>> ALLOWED_ORDER_TRANSITIONS = Map.of(
             "NEW", List.of("CONFIRMED", "CANCELLED"),
             "AWAITING_PAYMENT", List.of("NEW", "CANCELLED"),

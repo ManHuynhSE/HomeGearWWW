@@ -13,11 +13,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+    //BCrypt
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    // Redirect users to the appropriate page based on their roles after successful authentication.
     @Bean
     AuthenticationSuccessHandler authenticationSuccessHandler() {
         return (request, response, authentication) -> {
@@ -35,7 +37,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Public pages/APIs (guest): storefront, product detail
                         // (including the SEO /san-pham/** URLs), guest cart and
-                        // static assets. Everything else is listed explicitly
+                        // static asssets. Everything else is listed explicitly
                         // below; there is deliberately no permitAll() fallback.
                         .requestMatchers("/", "/products", "/products/**", "/san-pham/**",
                                 "/login", "/register", "/forgot-password", "/forgot-password/**",

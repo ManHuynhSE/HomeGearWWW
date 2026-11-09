@@ -215,8 +215,7 @@ public class CartController {
         }
         List<CartLine> lines = addCartSummary(session, model);
         if (lines.isEmpty()) {
-            // Every item was pruned (hidden or deleted since it was added):
-            // there is nothing left to check out.
+
             return "redirect:/cart";
         }
         return "checkout";
@@ -273,6 +272,7 @@ public class CartController {
                 } catch (Exception ignored) {
                 }
             }
+
             // Đơn online: chưa gửi mail xác nhận — mail chỉ gửi khi IPN báo trả thành công.
             // Dùng paymentMethod đã lưu trên đơn (source of truth khi submit trùng token).
             if ("VNPAY".equals(order.getPaymentMethod())) {
@@ -280,6 +280,7 @@ public class CartController {
                         order, "VNPAY", PaymentService.clientIp(request));
                 return "redirect:" + payUrl;
             }
+
             // The order is saved; a mail failure must not fail the checkout.
             boolean emailSent = false;
             if (mailService != null) {
@@ -322,10 +323,7 @@ public class CartController {
         List<CartLine> lines = new ArrayList<>();
         int removedCount = 0;
         if (cart != null && !cart.isEmpty()) {
-            // Only products still on sale belong in the cart. A product that
-            // was hidden or deleted after it was added must not render as a
-            // stale line (and a deleted one must not fail the whole page by
-            // throwing here): drop it from the session cart instead.
+            // Only products still on sale belong in the cart.
             Map<Long, Product> activeById = new HashMap<>();
             for (Product product : catalog.findActiveProductsByIds(new ArrayList<>(cart.keySet()))) {
                 activeById.put(product.getId(), product);
