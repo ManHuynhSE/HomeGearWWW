@@ -1,5 +1,6 @@
 package iuh.fit.demoprj.controller;
 
+import iuh.fit.demoprj.repository.OrderItemRepository;
 import iuh.fit.demoprj.service.CatalogService;
 import iuh.fit.demoprj.service.ProductImageService;
 import iuh.fit.demoprj.service.ProductImageService.ProductImageView;
@@ -36,14 +37,14 @@ public class AdminController {
     private final CatalogService catalog;
     private final ProductImageService productImages;
     private final OrderService orders;
-    private final iuh.fit.demoprj.repository.OrderItemRepository orderItems;
+    private final OrderItemRepository orderItems;
     private final AdminService admin;
     private final AnalyticsService analytics;
     private final TrackingProperties trackingProperties;
     private final Clock clock;
 
     public AdminController(CatalogService catalog, ProductImageService productImages, OrderService orders,
-                           iuh.fit.demoprj.repository.OrderItemRepository orderItems,
+                           OrderItemRepository orderItems,
                            AdminService admin, AnalyticsService analytics,
                            TrackingProperties trackingProperties, Clock trackingClock) {
         this.catalog = catalog;

@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HomeGearWWW | Tài liệu chuẩn bị phản biện &amp; Q&amp;A</title>
+  <style>
+    :root {
+      --navy: #142b4a;
+      --blue: #1769aa;
+      --cyan: #eaf5fb;
+      --ink: #263445;
+      --muted: #64748b;
+      --line: #d7e1eb;
+      --paper: #ffffff;
+      --green: #18745a;
+      --pale-green: #eef8f3;
+    }
+    @page { size: A4; margin: 18mm 17mm 19mm; }
+    * { box-sizing: border-box; }
+    html { background: #e9eef4; }
+    body {
+      margin: 0 auto;
+      max-width: 210mm;
+      background: var(--paper);
+      color: var(--ink);
+      font: 10.5pt/1.58 Arial, "Segoe UI", sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .page { padding: 18mm 17mm; }
+    .cover {
+      min-height: 260mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(145deg, #102743 0%, #174e7a 68%, #1886a6 100%);
+      color: white;
+      padding: 25mm 21mm;
+      page-break-after: always;
+      break-after: page;
+    }
+    .cover:after {
+      content: "";
+      position: absolute;
+      width: 130mm;
+      height: 130mm;
+      right: -66mm;
+      bottom: -66mm;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 50%;
+      box-shadow: 0 0 0 18mm rgba(255,255,255,.04), 0 0 0 38mm rgba(255,255,255,.035);
+    }
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .18em;
+      color: #bde8f7;
+      font-weight: 700;
+      font-size: 9pt;
+    }
+    .cover h1 {
+      font-size: 38pt;
+      line-height: 1.08;
+      margin: 13mm 0 4mm;
+      letter-spacing: -.03em;
+    }
+    .cover h2 {
+      font-size: 19pt;
+      font-weight: 400;
+      line-height: 1.38;
+      max-width: 145mm;
+      margin: 0;
+      color: #e5f4fb;
+    }
+    .cover-rule { width: 25mm; height: 1.5mm; background: #6ed2e5; margin: 11mm 0; }
+    .cover p { color: #e1edf6; margin: 2mm 0; font-size: 11pt; }
+    .cover .meta { margin-top: 20mm; line-height: 1.9; }
+    .cover .footnote { margin-top: 23mm; color: #bcd0df; font-size: 9pt; }
+    .toc { page-break-after: always; break-after: page; }
+    h2.section-title {
+      margin: 0 0 5mm;
+      padding-bottom: 3mm;
+      color: var(--navy);
+      border-bottom: 1.5px solid var(--blue);
+      font-size: 20pt;
+      line-height: 1.25;
+    }
+    .lead { color: var(--muted); margin: 0 0 7mm; }
+    .toc-list { list-style: none; padding: 0; margin: 8mm 0; }
+    .toc-list li { border-bottom: 1px solid var(--line); padding: 4mm 1mm; }
+    .toc-list a { text-decoration: none; color: var(--navy); font-weight: 700; }
+    .toc-list span { float: right; color: var(--blue); font-weight: 700; }
+    .callout {
+      background: var(--cyan);
+      border-left: 3px solid var(--blue);
+      padding: 4mm 5mm;
+      border-radius: 0 2mm 2mm 0;
+      margin: 6mm 0;
+    }
+    .section { page-break-before: always; break-before: page; }
+    .section:first-of-type { page-break-before: auto; break-before: auto; }
+    .section-kicker {
+      color: var(--blue);
+      font-size: 9pt;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin: 0 0 1mm;
+    }
+    .qa {
+      border: 1px solid var(--line);
+      border-radius: 2.5mm;
+      margin: 0 0 5mm;
+      overflow: hidden;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .question {
+      padding: 3.2mm 4mm;
+      background: #f0f6fb;
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 11pt;
+      line-height: 1.45;
+    }
+    .qnum {
+      display: inline-block;
+      color: white;
+      background: var(--blue);
+      border-radius: 1.5mm;
+      padding: .5mm 1.8mm;
+      margin-right: 1.5mm;
+      font-size: 8.5pt;
+      vertical-align: 1px;
+    }
+    .answer { padding: 3.5mm 4mm 4mm; }
+    .answer-label {
+      color: var(--green);
+      font-size: 8.3pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 1mm;
+    }
+    .answer p { margin: 0; }
+    .answer strong { color: #18395a; }
+    .answer ul { margin: 2mm 0 0 5mm; padding-left: 4mm; }
+    .answer li { margin: 1mm 0; }
+    .fact { background: var(--pale-green); border-radius: 1.5mm; padding: 2.2mm 3mm; margin-top: 2.5mm !important; }
+    .closing { page-break-before: always; break-before: page; }
+    .checklist { padding-left: 5mm; }
+    .checklist li { margin: 2.2mm 0; }
+    .small { color: var(--muted); font-size: 9pt; }
+    .footer-note {
+      margin-top: 10mm;
+      border-top: 1px solid var(--line);
+      padding-top: 3mm;
+      color: var(--muted);
+      font-size: 8.5pt;
+    }
+    a { color: var(--blue); }
+    @media screen {
+      body { box-shadow: 0 4px 28px rgba(20,43,74,.15); margin: 20px auto; }
+      .page:not(.cover) { min-height: 280mm; }
+    }
+    @media print {
+      html, body { background: white; }
+      body { max-width: none; box-shadow: none; }
+      .page { padding: 0; }
+      .cover { min-height: 258mm; margin: -18mm -17mm -19mm; padding: 25mm 21mm; }
+      .toc, .section, .closing { padding-top: 0; }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+<body>
+  <header class="cover">
+    <div class="eyebrow">Tài liệu bảo vệ đồ án</div>
+    <h1>HomeGearWWW</h1>
+    <h2>Tài liệu chuẩn bị phản biện<br>&amp; bộ câu hỏi – trả lời</h2>
+    <div class="cover-rule"></div>
+    <p>Nền tảng thương mại điện tử thiết bị gia dụng và điện tử gia đình</p>
+    <div class="meta">
+      <p><strong>Đồ án:</strong> Kết thúc môn học</p>
+      <p><strong>Ngày biên soạn:</strong> 02/12/2026</p>
+      <p><strong>Nhóm:</strong> ........................................................</p>
+      <p><strong>Môn học / giảng viên:</strong> ........................................................</p>
+    </div>
+    <p class="footnote">Bản chuẩn bị phản biện dựa trên tài liệu và mã nguồn HomeGearWWW trong workspace tại ngày biên soạn. Vui lòng điền thông tin nhóm, môn học và đối chiếu phiên bản demo trước buổi bảo vệ.</p>
+  </header>
+
+  <main class="page toc">
+    <p class="section-kicker">Hướng dẫn sử dụng</p>
+    <h2 class="section-title">Mục lục &amp; thông điệp chính</h2>
+    <p class="lead">Bộ tài liệu gồm 23 câu hỏi theo năm nhóm chủ đề. Phần trả lời được viết theo giọng trình bày của nhóm, có thể điều chỉnh ngắn lại khi trả lời trực tiếp.</p>
+    <ul class="toc-list">
+      <li><a href="#business">01 · Nghiệp vụ &amp; giá trị sản phẩm</a><span>Q01–Q05</span></li>
+      <li><a href="#architecture">02 · Kiến trúc hệ thống &amp; công nghệ</a><span>Q06–Q10</span></li>
+      <li><a href="#data">03 · Cơ sở dữ liệu &amp; hiệu năng</a><span>Q11–Q14</span></li>
+      <li><a href="#ai">04 · AI &amp; tích hợp nâng cao</a><span>Q15–Q18</span></li>
+      <li><a href="#testing">05 · Kiểm thử, hạn chế &amp; hướng phát triển</a><span>Q19–Q23</span></li>
+    </ul>
+    <div class="callout">
+      <strong>Thông điệp bảo vệ cốt lõi:</strong> HomeGearWWW là ứng dụng web thương mại điện tử dạng monolith, tập trung vào luồng catalog → giỏ hàng → checkout → quản lý đơn; xử lý tồn kho trong transaction; dùng AI để truy xuất/tóm tắt dữ liệu có nguồn thay vì làm nguồn chuẩn cho giá, tồn kho hay trạng thái đơn.
+    </div>
+    <p class="small"><strong>Quy ước trung thực:</strong> Trong câu trả lời, phân biệt tính năng đã triển khai với định hướng tương lai. VNPay hiện theo cấu hình sandbox; chính sách đổi trả có tài liệu cho chatbot nhưng chưa có quy trình trả/đổi hàng tự động. Dữ liệu biến thể sản phẩm riêng biệt cũng chưa được mô hình hóa thành entity độc lập.</p>
+  </main>
+
+  <section class="page section" id="business">
+    <p class="section-kicker">Phần 01 · Q01–Q05</p>
+    <h2 class="section-title">Nghiệp vụ &amp; giá trị sản phẩm</h2>
+    <p class="lead">Tập trung vào nhu cầu người mua, quy trình đầu-cuối và cách hệ thống xử lý tình huống thực tế.</p>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q01</span> Vì sao nhóm chọn đề tài website bán thiết bị gia dụng? Giá trị cụ thể HomeGearWWW hướng tới là gì?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Nhóm chọn bài toán này vì người mua thường cần so sánh nhiều tiêu chí trước khi mua thiết bị gia đình: giá, thông số, tình trạng còn hàng, phí giao hàng và chính sách sau bán. HomeGearWWW gom các bước đó vào một luồng web thống nhất: khách tìm và lọc catalog, xem chi tiết/thông số, thêm vào giỏ, đặt hàng và theo dõi đơn; quản trị viên quản lý catalog, tồn kho và đơn. Giá trị của đồ án là thể hiện một quy trình thương mại điện tử có dữ liệu và quy tắc nghiệp vụ thực, không chỉ là trang giới thiệu sản phẩm. Chatbot là lớp hỗ trợ tìm hiểu, không thay thế dữ liệu giao dịch.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q02</span> Hãy mô tả luồng mua hàng của một khách chưa đăng nhập và một khách có tài khoản.</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Khách vãng lai có thể duyệt, tìm kiếm và thêm sản phẩm vào giỏ; giỏ được giữ trong HTTP session. Khi checkout, hệ thống yêu cầu đăng nhập, kiểm tra lại sản phẩm đang kinh doanh và số lượng tồn kho, sau đó tạo đơn gắn với tài khoản. Khách đã đăng nhập còn có thể dùng địa chỉ đã lưu, xem lịch sử/chi tiết đơn và hủy đơn ở trạng thái cho phép. Ví dụ, nếu thêm nồi chiên vào giỏ nhưng sản phẩm đã ngừng bán trước lúc checkout, giỏ sẽ loại sản phẩm không hợp lệ; nếu số lượng vượt tồn kho thì checkout từ chối và yêu cầu khách điều chỉnh.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q03</span> Người mua tìm được đúng máy lọc không khí hoặc nồi chiên như thế nào? Nhóm tối ưu trải nghiệm tìm kiếm ra sao?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Danh mục hỗ trợ từ khóa, danh mục, khoảng giá, chỉ hiện hàng còn tồn, sắp xếp theo giá/mới nhất/bán chạy và phân trang 12 sản phẩm. Gợi ý tìm kiếm chỉ xuất hiện từ khóa tối thiểu hai ký tự và giới hạn bảy kết quả. Trang chi tiết có gallery và thông số kỹ thuật; AI có thể hỗ trợ truy vấn theo ý nghĩa khi profile AI được bật. Chẳng hạn, người dùng gõ “máy nấu ít dầu” có thể được gợi ý nồi chiên không dầu. Trade-off hiện tại là tìm kiếm từ khóa trong database chưa phải full-text search chuyên dụng; semantic search cần cấu hình Gemini và vector store.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q04</span> Hệ thống phản ứng thế nào khi hết hàng, khách hủy đơn hoặc muốn đổi trả?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Tồn kho được kiểm tra lại ở checkout, không tin số lượng hiển thị cũ trên trình duyệt. Nếu không đủ, đơn không được tạo và thông báo số lượng còn lại. Khách chỉ được tự hủy đơn ở trạng thái Mới hoặc Chờ thanh toán; khi hủy, số lượng trong các dòng hàng được hoàn về kho. Đơn VNPay chờ quá hạn cũng được hủy và hoàn kho. Cần nói rõ giới hạn: hệ thống hiện có tài liệu chính sách đổi trả/bảo hành để tư vấn, nhưng chưa có workflow tạo yêu cầu đổi trả, duyệt, nhận hàng và hoàn tiền tự động. Đây là hướng phát triển, không nên trình bày như tính năng đã hoàn tất.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q05</span> Admin quản lý trải nghiệm sau khi đặt hàng và giảm sai lệch vận hành như thế nào?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Admin có thể quản lý danh mục/sản phẩm, ẩn hoặc hiện sản phẩm, quản lý gallery ảnh, xem và cập nhật trạng thái đơn, tra cứu khách hàng, xuất CSV và theo dõi dashboard. Quy tắc chuyển trạng thái giới hạn các bước hợp lệ; trạng thái Hoàn tất và Đã hủy là trạng thái cuối. Doanh thu dashboard tính từ đơn Hoàn tất thay vì cộng mọi đơn mới tạo. Ví dụ, admin có thể xem sản phẩm sắp hết hàng và cập nhật tồn kho trước một đợt khuyến mãi. Tuy nhiên, vận chuyển hiện được quản lý ở mức trạng thái nội bộ; chưa có tích hợp hãng vận chuyển để đồng bộ mã vận đơn.</p></div>
+    </article>
+  </section>
+
+  <section class="page section" id="architecture">
+    <p class="section-kicker">Phần 02 · Q06–Q10</p>
+    <h2 class="section-title">Kiến trúc hệ thống &amp; công nghệ</h2>
+    <p class="lead">Giải thích lựa chọn công nghệ, ranh giới trách nhiệm và biện pháp bảo vệ ứng dụng.</p>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q06</span> Vì sao nhóm chọn Java Spring Boot, Thymeleaf và MariaDB thay vì tách frontend/backend thành hai ứng dụng?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Với phạm vi đồ án, Spring Boot + Thymeleaf cho phép nhóm triển khai trang web, xác thực session và nghiệp vụ trong một ứng dụng, giảm chi phí tích hợp hai dự án frontend/backend. Spring Data JPA hỗ trợ ánh xạ quan hệ đơn hàng/sản phẩm; MariaDB là CSDL quan hệ phù hợp với giao dịch và đã hỗ trợ vector store mà dự án sử dụng. Java 17 là target runtime. Trade-off là giao diện phụ thuộc render phía server và monolith không scale từng miền độc lập. Nếu có nhiều client hoặc đội phát triển lớn hơn, có thể tách API và frontend sau khi ổn định contract, không cần chia microservice quá sớm.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q07</span> Các lớp trong hệ thống phối hợp với nhau như thế nào? Vì sao chưa dùng microservices?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Luồng chính là Controller nhận HTTP/form, Service thực thi quy tắc nghiệp vụ và transaction, Repository truy vấn qua JPA, Entity biểu diễn dữ liệu; Thymeleaf render giao diện. Các endpoint AI/tracking/payment callback có thêm REST controller và DTO. Đây là monolith có ranh giới package theo trách nhiệm, nhưng các module vẫn chạy chung tiến trình và dùng chung CSDL. Chưa tách microservices vì quy mô và tải hiện tại chưa chứng minh lợi ích vượt chi phí vận hành, giao tiếp mạng, retry và nhất quán dữ liệu. Khi cần mở rộng, có thể tách tích hợp AI hoặc xử lý nền sau khi đo tải và xác định ownership dữ liệu.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q08</span> Cơ chế xác thực và phân quyền bảo vệ khách hàng và admin ra sao?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Ứng dụng dùng Spring Security form login với HTTP session, mật khẩu được băm bằng BCrypt, role CUSTOMER/ADMIN được ánh xạ thành authority tương ứng. Route admin và API admin yêu cầu ADMIN; checkout, đơn hàng và tài khoản yêu cầu người dùng đã đăng nhập. CSRF không bị tắt; form và JavaScript gửi token theo cấu hình. Ngoài kiểm tra role, truy vấn đơn hàng của khách gắn đồng thời order ID với email principal hiện tại, nên không dựa vào ID do người dùng tự nhập. Trade-off: session-stateful thuận tiện cho web truyền thống nhưng khi chạy nhiều instance cần session store dùng chung hoặc sticky session có chủ đích.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q09</span> Nhóm xử lý SQL injection, XSS và CSRF như thế nào?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Truy vấn nghiệp vụ chủ yếu đi qua Spring Data JPA/repository với tham số bind; không nối trực tiếp chuỗi người dùng thành câu SQL tùy ý. CSRF được giữ bật theo mặc định và token được gửi cùng request thay đổi dữ liệu. Với chatbot, nội dung phản hồi được đưa vào giao diện bằng `textContent`, không chèn HTML tùy ý bằng `innerHTML`, giảm nguy cơ script từ nội dung AI. Đây là biện pháp theo các đường đi đã triển khai, không phải lời khẳng định ứng dụng “miễn nhiễm” mọi lỗ hổng. Nhóm vẫn cần kiểm thử input, dependency, cấu hình triển khai và rà soát bảo mật định kỳ.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q10</span> API xử lý lỗi và tích hợp ngoài như VNPay, email, S3, Gemini ra sao khi dịch vụ chập chờn?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>API AI giới hạn request, timeout provider và trả mã lỗi phân biệt như validation, rate limit, timeout hoặc lỗi upstream; giao diện có thể báo lỗi và cho thử lại, không giả lập câu trả lời thành công. Email xác nhận là best-effort để lỗi SMTP không đảo giao dịch đặt đơn. Callback VNPay được xác minh chữ ký và chỉ IPN hợp lệ mới cập nhật thanh toán. S3/Gemini chỉ hoạt động khi có cấu hình; AI mặc định có thể tắt. Trade-off là nhiều tích hợp làm tăng phụ thuộc mạng và chi phí; production cần giám sát, retry có kiểm soát, circuit breaker và quy trình đối soát phù hợp.</p></div>
+    </article>
+  </section>
+
+  <section class="page section" id="data">
+    <p class="section-kicker">Phần 03 · Q11–Q14</p>
+    <h2 class="section-title">Cơ sở dữ liệu &amp; hiệu năng</h2>
+    <p class="lead">Nêu cách mô hình hóa dữ liệu, bảo toàn lịch sử giao dịch và kiểm soát cập nhật đồng thời.</p>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q11</span> Vì sao dùng cơ sở dữ liệu quan hệ? Những thực thể và quan hệ chính là gì?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Đơn hàng cần liên kết nhất quán giữa khách hàng, sản phẩm, dòng hàng và thanh toán, nên mô hình quan hệ phù hợp. Các bảng chính gồm user_accounts, categories, products, product_images, product_specifications, customer_orders, order_items, payments, địa chỉ và token đặt lại mật khẩu. Một danh mục có nhiều sản phẩm; một đơn có nhiều order item; mỗi order item tham chiếu sản phẩm và lưu `unitPrice` tại thời điểm mua. Snapshot giá này giúp lịch sử hóa đơn không đổi theo giá catalog hiện tại. Các thông số sản phẩm được lưu theo cặp khóa/giá trị; mô hình hiện chưa có entity riêng cho biến thể như dung tích hoặc màu bán độc lập.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q12</span> Làm sao tránh race condition khi hai người cùng đặt chiếc máy lọc không khí cuối cùng?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Checkout chạy trong transaction và lấy các sản phẩm bằng truy vấn có `PESSIMISTIC_WRITE`, tức khóa ghi trên bản ghi sản phẩm khi kiểm tra/cập nhật. Hệ thống kiểm tra tồn kho trong transaction, trừ kho và lưu đơn cùng các dòng hàng; nếu một request trước đã lấy món cuối, request sau phải chờ rồi đọc tồn kho đã cập nhật và bị từ chối nếu không đủ. Các ID sản phẩm được xử lý theo thứ tự để giảm khả năng deadlock khi nhiều mặt hàng. Checkout token có unique constraint và được kiểm tra lại để giảm tạo đơn trùng khi người dùng gửi lại request. Cần test đồng thời trên MariaDB thực tế khi tải tăng.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q13</span> Nhóm dùng constraint và index nào? Tìm kiếm catalog có điểm yếu hiệu năng gì?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>CSDL có khóa chính, foreign key quan hệ, unique cho email, tên danh mục, checkout token, mã giao dịch và khóa thông số `(product_id, spec_key)`. Tracking có index theo sản phẩm/loại sự kiện/thời gian và session/user. Catalog tìm tên/mô tả bằng `LIKE` với wildcard hai phía, nên khi dữ liệu lớn truy vấn có thể không tận dụng tốt B-tree index; không nên khẳng định đã tối ưu full-text. Bước tiếp theo là đo bằng `EXPLAIN`, thêm index theo truy vấn lọc phổ biến và cân nhắc full-text hoặc search engine nếu corpus đủ lớn. Index tăng tốc đọc nhưng làm tăng dung lượng và chi phí ghi/cập nhật.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q14</span> Nếu lượng người dùng tăng mạnh, nhóm sẽ tối ưu truy vấn và throughput theo thứ tự nào?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Trước tiên đo thay vì tối ưu theo cảm tính: theo dõi thời gian response, slow query, số kết nối và lock contention; kiểm tra truy vấn bằng execution plan. Tiếp theo xử lý N+1 và tải quan hệ không cần thiết, bổ sung index có căn cứ, giới hạn phân trang và cache dữ liệu catalog ít thay đổi. Với tác vụ có thể chậm như email hoặc đồng bộ vector, chuyển sang hàng đợi/job có retry và idempotency. Sau khi điểm nghẽn đã rõ mới cân nhắc connection pool, read replica hoặc tách dịch vụ. Không tăng cache tồn kho một cách tùy tiện vì dữ liệu đó cần tính đúng trong checkout.</p></div>
+    </article>
+  </section>
+
+  <section class="page section" id="ai">
+    <p class="section-kicker">Phần 04 · Q15–Q18</p>
+    <h2 class="section-title">AI &amp; tích hợp nâng cao</h2>
+    <p class="lead">Làm rõ AI hỗ trợ ở đâu, dữ liệu nào làm nguồn chuẩn và cách kiểm soát câu trả lời sai.</p>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q15</span> AI trong HomeGearWWW hoạt động thế nào? Hệ thống có tự huấn luyện mô hình không?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Nhóm tích hợp Spring AI với Google Gemini; không tự huấn luyện mô hình. Store assistant dùng model chat để diễn giải câu hỏi và gọi tools tìm sản phẩm/đơn hàng; admin assistant gọi tools chỉ đọc để tổng hợp tồn kho, doanh thu và tương tác. Gemini embedding chuyển mô tả sản phẩm/chính sách thành vector, lưu trong MariaDB Vector Store để truy xuất ngữ nghĩa. Ví dụ, câu “có nồi nấu ít dầu không?” có thể tìm nồi chiên không dầu dù không khớp chính xác từ khóa. AI cần API key và profile phù hợp; profile mặc định không bật đầy đủ tính năng này.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q16</span> RAG được dùng ra sao để chatbot tư vấn máy lọc không khí và trả lời chính sách?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Sản phẩm và tài liệu chính sách được lập chỉ mục riêng với metadata phân loại. Khi hỏi chính sách đổi trả/bảo hành, retriever lấy tối đa bốn đoạn phù hợp và lọc `type=policy`; khi hỏi sản phẩm theo ý nghĩa, semantic tool tìm vector của sản phẩm đang hoạt động. Sau khi tìm thấy ID, giá và tồn kho được đọc lại từ MariaDB nghiệp vụ, không lấy từ embedding cũ. Ví dụ, vector giúp nhận ra câu hỏi tương đương “máy lọc bụi mịn”, nhưng số lượng hàng còn lại luôn phải đến từ database hiện thời. Trade-off: chất lượng phụ thuộc tài liệu, embedding, ngưỡng tương đồng và độ trễ API.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q17</span> Làm sao ngăn AI lộ đơn hàng của người khác hoặc thực hiện hành động quản trị ngoài quyền?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Tool không nhận email hay user ID tùy ý từ nội dung prompt để truy vấn đơn của khách; danh tính được lấy từ SecurityContext và service chỉ trả đơn thuộc tài khoản hiện tại. Admin tools được giới hạn role ADMIN và chỉ đọc dữ liệu, không có tool sửa sản phẩm/đơn. Conversation ID được tạo phía server để người gọi không tự chọn ID của người khác. Prompt yêu cầu coi nội dung truy xuất là dữ liệu, không phải chỉ thị. Đây là phòng thủ nhiều lớp, nhưng prompt không phải ranh giới bảo mật; quyền thực phải được kiểm tra trong code/service và cần kiểm thử prompt injection cũng như phân quyền.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q18</span> Nếu AI trả lời sai, hết quota hoặc mất kết nối, người dùng được bảo vệ như thế nào?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>AI bị giới hạn input 500 ký tự, tối đa 10 yêu cầu/phút theo tài khoản hoặc IP khách, timeout mặc định 30 giây và giới hạn số lần gọi tool. API phân loại lỗi như 429, 502, 503, 504; giao diện hiển thị lỗi/thử lại thay vì bịa câu trả lời. Với câu hỏi cần giá, tồn kho hoặc đơn hàng, tool đọc nguồn dữ liệu nghiệp vụ; nếu không có kết quả, prompt hướng dẫn nói rõ không tìm thấy hoặc hỏi thêm thông tin. AI không được dùng làm bước quyết định thanh toán. Giới hạn còn lại là câu trả lời ngôn ngữ tự nhiên vẫn có thể diễn đạt sai; cần bộ câu hỏi đánh giá và phản hồi người dùng.</p></div>
+    </article>
+  </section>
+
+  <section class="page section" id="testing">
+    <p class="section-kicker">Phần 05 · Q19–Q23</p>
+    <h2 class="section-title">Kiểm thử, hạn chế &amp; hướng phát triển</h2>
+    <p class="lead">Trình bày bằng chứng kiểm thử có thể tái lập, thừa nhận rủi ro và đề xuất lộ trình khả thi.</p>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q19</span> Nhóm đã kiểm thử hệ thống theo những lớp nào? Làm sao chứng minh không chỉ chạy được trên máy cá nhân?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Repository có các test cho service đặt/hủy đơn, giỏ hàng, callback thanh toán, phân quyền admin, validation API AI, rate limiter, tool AI, vector indexing, email, ảnh và tracking; gồm test logic và test Spring/controller. Khi trình bày cần chạy `mvnw test` trên cấu hình MariaDB được yêu cầu và báo kết quả thực tế của lần chạy, không lấy con số trong tài liệu cũ làm cam kết. Các smoke test gọi Gemini thật là opt-in vì dùng quota. Để chứng minh tái lập, nhóm cung cấp hướng dẫn tạo database, cấu hình biến môi trường mẫu và phân biệt rõ test độc lập với test cần dịch vụ ngoài.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q20</span> Nhóm kiểm thử các ca thanh toán VNPay và tồn kho hoàn trả như thế nào?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Các ca quan trọng gồm: checkout đủ kho/thiếu kho; hai request cạnh tranh một sản phẩm; gửi lại cùng checkout token; callback sai chữ ký/sai số tiền/không tìm thấy txnRef; IPN thành công lặp; IPN đến sau khi đơn đã hết hạn; hủy đơn và hoàn kho. Test provider có thể xác minh cách tạo chữ ký và test callback mà không phụ thuộc giao dịch thật; tích hợp sandbox xác nhận luồng redirect/IPN đầu-cuối. Ở local, VNPay không gọi được localhost nên cần tunnel/public callback URL đã đăng ký. Không nên dùng return URL trên trình duyệt làm bằng chứng đã thanh toán; IPN hợp lệ mới cập nhật trạng thái.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q21</span> Những giới hạn hiện tại nào nhóm sẵn sàng thừa nhận?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Thứ nhất, đây là monolith và giỏ hàng/session, chat memory, rate limiter đang phụ thuộc bộ nhớ của một instance; scale ngang cần thiết kế lại. Thứ hai, checkout online hiện tích hợp VNPay theo cấu hình sandbox, chưa có nhiều cổng thanh toán hay đối soát vận hành hoàn chỉnh. Thứ ba, chưa có workflow đổi trả/hoàn tiền tự động, chưa tích hợp hãng vận chuyển, và sản phẩm chưa có entity biến thể độc lập. Thứ tư, tìm kiếm keyword dựa trên truy vấn DB, chưa được benchmark tải lớn; AI phụ thuộc dịch vụ ngoài và có thể sai. Nêu hạn chế kèm cách giảm thiểu thể hiện nhóm hiểu trade-off, không làm giảm giá trị phần đã hoàn thành.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q22</span> Nếu có thêm một học kỳ để phát triển, nhóm sẽ ưu tiên những hạng mục nào?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Ưu tiên đầu tiên là hoàn thiện nghiệp vụ sau bán: yêu cầu đổi trả, trạng thái duyệt/nhận hàng/hoàn tiền và audit trail. Tiếp theo là mô hình biến thể có SKU, thuộc tính như dung tích/công suất, giá và tồn kho riêng; đồng thời tích hợp hãng vận chuyển và mở rộng thanh toán sau khi có quy trình đối soát. Về vận hành, bổ sung migration schema có version, session/chat memory bền vững có chính sách lưu trữ, queue cho email/vector indexing và kiểm thử tải/concurrency. Với AI, xây bộ đánh giá tiếng Việt có tiêu chí groundedness, relevance và câu trả lời từ chối đúng khi thiếu nguồn. Lộ trình ưu tiên rủi ro nghiệp vụ trước tính năng trình diễn.</p></div>
+    </article>
+
+    <article class="qa">
+      <div class="question"><span class="qnum">Q23</span> Làm sao theo dõi ứng dụng sau triển khai và đảm bảo dữ liệu/cấu hình không bị mất an toàn?</div>
+      <div class="answer"><div class="answer-label">Trả lời mẫu</div><p>Ứng dụng có Actuator/Micrometer Prometheus và business metrics cho đơn/thanh toán; cần thu thập cùng log ứng dụng, thời gian phản hồi, lỗi tích hợp và trạng thái database để phát hiện sự cố. Bí mật như mật khẩu DB, API key, SMTP và VNPay secret được nạp từ biến môi trường, không đưa vào source control; S3 truy cập qua credential provider chain và quyền IAM nên giới hạn theo bucket/prefix. Khi deploy production phải backup CSDL, quản lý schema có kiểm soát và xác nhận endpoint IPN công khai. Monitoring hiện là nền tảng tích hợp, không đồng nghĩa đã có SLO, cảnh báo production hay quy trình trực vận hành hoàn chỉnh.</p></div>
+    </article>
+  </section>
+
+  <section class="page closing">
+    <p class="section-kicker">Chuẩn bị trước buổi bảo vệ</p>
+    <h2 class="section-title">Checklist demo &amp; cách trả lời phản biện</h2>
+    <p class="lead">Một câu trả lời tốt không chỉ mô tả tính năng; cần nêu cơ chế, lý do chọn và giới hạn.</p>
+    <ol class="checklist">
+      <li><strong>Chốt môi trường demo:</strong> xác nhận JDK 17, MariaDB, cấu hình profile, tài khoản demo và các biến môi trường cần thiết; không chiếu màn hình có secret.</li>
+      <li><strong>Demo luồng mua hàng:</strong> tìm sản phẩm → xem thông số → thêm giỏ → checkout → xem đơn → minh họa kiểm tra tồn kho/hủy đơn.</li>
+      <li><strong>Demo vai trò:</strong> cho thấy quyền CUSTOMER không truy cập trang/API admin; cho thấy admin quản lý sản phẩm/đơn.</li>
+      <li><strong>Demo VNPay có kiểm soát:</strong> nói rõ sandbox, IPN và callback public; nếu không có kết nối, trình bày test callback thay vì tuyên bố giao dịch production.</li>
+      <li><strong>Demo AI:</strong> hỏi về một sản phẩm, một thông số/chính sách và một câu ngoài dữ liệu; giải thích giá/tồn kho lấy từ DB và AI có thể tắt khi thiếu cấu hình.</li>
+      <li><strong>Báo cáo test chính xác:</strong> chạy suite trong môi trường phù hợp, ghi kết quả và các test bị bỏ qua do thiếu MariaDB/API key; không dùng kết quả cũ thay cho lần chạy hiện tại.</li>
+      <li><strong>Khi gặp câu hỏi ngoài phạm vi:</strong> nêu rõ trạng thái hiện tại, tác động/rủi ro, rồi đề xuất bước nâng cấp có thứ tự. Tránh khẳng định “đã bảo mật tuyệt đối”, “AI luôn chính xác” hoặc “chịu tải lớn” khi chưa có bằng chứng.</li>
+    </ol>
+    <div class="callout"><strong>Công thức trả lời ngắn:</strong> “Nhóm chọn giải pháp X vì …; trong HomeGearWWW, luồng này hoạt động bằng …; đổi lại, giới hạn hiện tại là …; nếu mở rộng, nhóm sẽ …”.</div>
+    <p class="footer-note">Tài liệu được biên soạn từ README, PROJECT_DOCUMENTATION, SPRING_SECURITY_GUIDE, AI_INTEGRATION_PLAN, MVP_PROGRESS, pom.xml và mã nguồn liên quan của repository HomeGearWWW. Các con số về phiên bản dịch vụ, trạng thái tích hợp và kết quả kiểm thử có thể thay đổi theo cấu hình/môi trường; hãy xác minh lại trước khi trình bày.</p>
+  </section>
+</body>
+</html>
