@@ -128,7 +128,21 @@ public class OrderService {
         return orders.findByIdAndCustomerEmailIgnoreCase(id, email)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng."));
     }
+
+    @Transactional
+    public void cancelOrder(Long id, String email) {
+        CustomerOrder order = findOrderForCustomer(id, email);
+        if (!"NEW".equalsIgnoreCase(order.getStatus())) {
+            throw new IllegalStateException("Chỉ có thể hủy đơn hàng khi đơn còn ở trạng thái Mới.");
+        }
+        for (OrderItem item : order.getItems()) {
+            Product product = item.getProduct();
+            if (product != null) {
+                product.setStock(product.getStock() + item.getQuantity());
+                products.save(product);
+            }
+        }
+        order.setStatus("CANCELLED");
+        orders.save(order);
+    }
 }
-
-
-

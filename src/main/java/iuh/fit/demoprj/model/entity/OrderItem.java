@@ -35,6 +35,9 @@ public class OrderItem {
     public Product getProduct() { return product; }
     public int getQuantity() { return quantity; }
     public BigDecimal getUnitPrice() { return unitPrice; }
+    public BigDecimal getSubtotal() {
+        return unitPrice == null ? BigDecimal.ZERO : unitPrice.multiply(BigDecimal.valueOf(quantity));
+    }
     public void setOrder(CustomerOrder order) { this.order = order; }
 }
 

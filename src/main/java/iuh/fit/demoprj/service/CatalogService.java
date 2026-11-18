@@ -41,6 +41,25 @@ public class CatalogService {
         return products.findByNameContainingIgnoreCaseOrDescriptionContainingIgnoreCase(keyword, keyword);
     }
 
+    public List<Product> search(String keyword, String stockFilter, Long categoryId) {
+        List<Product> all = products.findAll();
+        String normalizedKeyword = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        return all.stream()
+                .filter(p -> categoryId == null || (p.getCategory() != null && p.getCategory().getId().equals(categoryId)))
+                .filter(p -> normalizedKeyword.isBlank()
+                        || p.getName().toLowerCase(Locale.ROOT).contains(normalizedKeyword)
+                        || (p.getDescription() != null && p.getDescription().toLowerCase(Locale.ROOT).contains(normalizedKeyword))
+                        || String.valueOf(p.getId()).equals(normalizedKeyword))
+                .filter(p -> {
+                    if ("low".equalsIgnoreCase(stockFilter)) return p.getStock() <= 5 && p.getStock() > 0;
+                    if ("out".equalsIgnoreCase(stockFilter)) return p.getStock() <= 0;
+                    if ("low_or_out".equalsIgnoreCase(stockFilter)) return p.getStock() <= 5;
+                    return true;
+                })
+                .sorted((a, b) -> b.getId().compareTo(a.getId()))
+                .toList();
+    }
+
     public List<Product> searchSuggestions(String keyword) {
         return products.findActiveSuggestions(
                 keyword, PageRequest.of(0, 7));
@@ -321,5 +340,52 @@ public class CatalogService {
         products.deleteById(id);
         eventPublisher.publishEvent(new ProductCatalogChangedEvent(id));
     }
+
+    @Transactional
+    public Product toggleProductActive(Long id) {
+        Product product = getProduct(id);
+        product.setActive(!product.isActive());
+        Product saved = products.save(product);
+        eventPublisher.publishEvent(new ProductCatalogChangedEvent(saved.getId()));
+        return saved;
+    }
+
+    @Transactional
+    public int bulkUpdateProductStatus(List<Long> ids, boolean active) {
+        if (ids == null || ids.isEmpty()) return 0;
+        int count = 0;
+        for (Long id : ids) {
+            Product product = products.findById(id).orElse(null);
+            if (product != null) {
+                product.setActive(active);
+                products.save(product);
+                eventPublisher.publishEvent(new ProductCatalogChangedEvent(product.getId()));
+                count++;
+            }
+        }
+        return count;
+    }
+
+    @Transactional
+    public BulkDeleteResult bulkDeleteProducts(List<Long> ids, OrderItemRepository orderItems) {
+        if (ids == null || ids.isEmpty()) return new BulkDeleteResult(0, 0);
+        int deleted = 0;
+        int skipped = 0;
+        for (Long id : ids) {
+            Product product = products.findById(id).orElse(null);
+            if (product != null) {
+                if (orderItems.existsByProductId(id)) {
+                    skipped++;
+                } else {
+                    products.delete(product);
+                    eventPublisher.publishEvent(new ProductCatalogChangedEvent(id));
+                    deleted++;
+                }
+            }
+        }
+        return new BulkDeleteResult(deleted, skipped);
+    }
+
+    public record BulkDeleteResult(int deletedCount, int skippedCount) {}
 }
 

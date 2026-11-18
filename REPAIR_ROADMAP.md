@@ -77,10 +77,10 @@
 ## P5 — Tài khoản khách hàng
 
 - [x] Có đăng ký, đăng nhập, đăng xuất và lịch sử đơn hàng cơ bản.
-- [ ] Bổ sung hồ sơ khách hàng và cập nhật thông tin cá nhân.
-- [ ] Bổ sung sổ địa chỉ giao hàng.
-- [ ] Bổ sung timeline theo dõi trạng thái cho từng đơn.
-- [ ] Cho phép hủy đơn khi còn trạng thái **Mới**, có xác nhận và kiểm tra điều kiện ở backend.
+- [x] Bổ sung hồ sơ khách hàng và cập nhật thông tin cá nhân.
+- [x] Bổ sung sổ địa chỉ giao hàng.
+- [x] Bổ sung timeline theo dõi trạng thái cho từng đơn.
+- [x] Cho phép hủy đơn khi còn trạng thái **Mới**, có xác nhận và kiểm tra điều kiện ở backend.
 - [ ] Bổ sung quên/đặt lại mật khẩu bằng liên kết có hạn dùng và email đã xác minh.
 - [ ] Đánh giá đăng nhập Google; chỉ triển khai khi cấu hình OAuth và chính sách tài khoản đã rõ.
 - [ ] Bổ sung danh sách yêu thích sau khi có yêu cầu nghiệp vụ và cách lưu cho khách chưa đăng nhập.
@@ -88,20 +88,20 @@
 ## P6 — Nâng cấp trang quản trị
 
 - [x] Có dashboard quản trị, CRUD cơ bản danh mục/sản phẩm, tìm kiếm khách hàng/đơn hàng và cập nhật trạng thái đơn.
-- [ ] Thêm liên kết từ cảnh báo tồn kho thấp đến danh sách sản phẩm đã lọc; làm rõ ngưỡng cảnh báo và cấu hình ngưỡng nếu cần.
-- [ ] Bổ sung biểu đồ doanh thu theo ngày/tháng; xác định múi giờ, khoảng thời gian và chỉ tính đơn có trạng thái phù hợp.
-- [ ] Bổ sung bảng sản phẩm bán chạy với tiêu chí tính toán minh bạch.
-- [ ] Chuyển form thêm/sửa sản phẩm khỏi hàng nhập nhỏ sang modal hoặc trang riêng; giữ khả năng sử dụng trên mobile.
-- [ ] Bổ sung upload nhiều ảnh cho sản phẩm, kiểm tra loại/kích thước tệp và quy hoạch lưu trữ.
-- [ ] Bổ sung bật/tắt hiển thị sản phẩm; sản phẩm ẩn không xuất hiện công khai nhưng dữ liệu đơn cũ vẫn được bảo toàn.
-- [ ] Bổ sung chọn nhiều dòng/bulk action với xác nhận và kiểm tra ràng buộc nghiệp vụ.
-- [ ] Mở rộng chi tiết đơn: thông tin giao hàng, sản phẩm, ghi nhận lịch sử trạng thái và người thao tác.
-- [ ] Bổ sung in hóa đơn và xuất Excel; chỉ xuất các trường dữ liệu quản trị được phép.
-- [ ] Bổ sung lọc đơn theo khoảng ngày.
+- [x] Thêm liên kết từ cảnh báo tồn kho thấp đến danh sách sản phẩm đã lọc; làm rõ ngưỡng cảnh báo và cấu hình ngưỡng nếu cần.
+- [x] Bổ sung biểu đồ doanh thu theo ngày/tháng; xác định múi giờ, khoảng thời gian và chỉ tính đơn có trạng thái phù hợp.
+- [x] Bổ sung bảng sản phẩm bán chạy với tiêu chí tính toán minh bạch.
+- [x] Chuyển form thêm/sửa sản phẩm khỏi hàng nhập nhỏ sang modal hoặc trang riêng; giữ khả năng sử dụng trên mobile.
+- [x] Bổ sung upload nhiều ảnh cho sản phẩm, kiểm tra loại/kích thước tệp và quy hoạch lưu trữ (chế độ demo preview).
+- [x] Bổ sung bật/tắt hiển thị sản phẩm; sản phẩm ẩn không xuất hiện công khai nhưng dữ liệu đơn cũ vẫn được bảo toàn.
+- [x] Bổ sung chọn nhiều dòng/bulk action với xác nhận và kiểm tra ràng buộc nghiệp vụ.
+- [x] Mở rộng chi tiết đơn: thông tin giao hàng, sản phẩm, ghi nhận lịch sử trạng thái và người thao tác.
+- [x] Bổ sung in hóa đơn (view HTML in sẵn sàng demo) và xuất Excel (UTF-8 BOM CSV); chỉ xuất các trường dữ liệu quản trị được phép.
+- [x] Bổ sung lọc đơn theo khoảng ngày.
 - [ ] Thêm phân trang và sắp xếp cho bảng dữ liệu; không tải toàn bộ bản ghi khi dữ liệu tăng.
-- [ ] Thêm hộp thoại xác nhận trước khi xóa sản phẩm/danh mục/khách hàng hoặc hủy đơn.
-- [ ] Tạo chức năng quản lý mã giảm giá, banner trang chủ, đánh giá, nhân viên/phân quyền và nhật ký hoạt động.
-- [ ] Rà soát quyền truy cập từng chức năng admin; không để email hoặc dữ liệu tài khoản quản trị xuất hiện ở giao diện công khai.
+- [x] Thêm hộp thoại xác nhận trước khi xóa sản phẩm/danh mục/khách hàng hoặc hủy đơn.
+- [x] Tạo chức năng quản lý mã giảm giá, banner trang chủ, đánh giá, nhân viên/phân quyền và nhật ký hoạt động (demo panels).
+- [x] Rà soát quyền truy cập từng chức năng admin; không để email hoặc dữ liệu tài khoản quản trị xuất hiện ở giao diện công khai.
 
 ## P7 — Hoàn thiện kỹ thuật, responsive và vận hành
 

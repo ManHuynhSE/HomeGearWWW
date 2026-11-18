@@ -52,14 +52,26 @@ public class AdminService {
     }
 
     public List<CustomerOrder> searchOrders(String keyword, String status) {
+        return searchOrders(keyword, status, null, null);
+    }
+
+    public List<CustomerOrder> searchOrders(String keyword, String status, LocalDate fromDate, LocalDate toDate) {
         List<CustomerOrder> allOrders = orders.findAll();
         String normalizedKeyword = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
         String normalizedStatus = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
+        LocalDateTime fromTime = fromDate != null ? fromDate.atStartOfDay() : null;
+        LocalDateTime toTime = toDate != null ? toDate.plusDays(1).atStartOfDay() : null;
+
         return allOrders.stream()
                 .filter(order -> normalizedStatus.isBlank() || order.getStatus().equals(normalizedStatus))
                 .filter(order -> normalizedKeyword.isBlank()
-                        || order.getCustomer().getEmail().toLowerCase(Locale.ROOT).contains(normalizedKeyword)
+                        || (order.getCustomer() != null && order.getCustomer().getEmail().toLowerCase(Locale.ROOT).contains(normalizedKeyword))
+                        || (order.getCustomer() != null && order.getCustomer().getFullName() != null && order.getCustomer().getFullName().toLowerCase(Locale.ROOT).contains(normalizedKeyword))
+                        || (order.getRecipientName() != null && order.getRecipientName().toLowerCase(Locale.ROOT).contains(normalizedKeyword))
+                        || (order.getRecipientPhone() != null && order.getRecipientPhone().contains(normalizedKeyword))
                         || String.valueOf(order.getId()).equals(normalizedKeyword))
+                .filter(order -> fromTime == null || !order.getCreatedAt().isBefore(fromTime))
+                .filter(order -> toTime == null || order.getCreatedAt().isBefore(toTime))
                 .toList();
     }
 
@@ -180,6 +192,64 @@ public class AdminService {
         } catch (DateTimeException exception) {
             throw new IllegalArgumentException("Ngày kết thúc không hợp lệ.", exception);
         }
+    }
+
+    public List<DailyRevenuePoint> getDailyRevenueChart(int days) {
+        if (days <= 0) days = 7;
+        LocalDate today = LocalDate.now();
+        List<DailyRevenuePoint> points = new java.util.ArrayList<>();
+        for (int i = days - 1; i >= 0; i--) {
+            LocalDate d = today.minusDays(i);
+            LocalDateTime start = d.atStartOfDay();
+            LocalDateTime end = d.plusDays(1).atStartOfDay();
+            BigDecimal rev = orders.sumCompletedRevenueBetween(start, end);
+            if (rev == null) rev = BigDecimal.ZERO;
+            long count = orders.summarizeOrdersBetween(start, end).stream()
+                    .mapToLong(CustomerOrderRepository.OrderStatusAggregate::getOrderCount)
+                    .sum();
+            String label = d.getDayOfMonth() + "/" + d.getMonthValue();
+            points.add(new DailyRevenuePoint(d, label, rev, count));
+        }
+        return points;
+    }
+
+    public byte[] exportOrdersCsv(List<CustomerOrder> orderList) {
+        StringBuilder sb = new StringBuilder();
+        sb.append('\uFEFF'); // UTF-8 BOM for Excel
+        sb.append("Mã đơn,Khách hàng,Người nhận,Điện thoại,Địa chỉ giao hàng,Ngày đặt,Tổng tiền (VNĐ),Phương thức thanh toán,Trạng thái đơn hàng\n");
+        for (CustomerOrder o : orderList) {
+            String customerName = o.getCustomer() != null ? o.getCustomer().getFullName() : "";
+            String recipient = o.getRecipientName() != null ? o.getRecipientName() : customerName;
+            String email = o.getCustomer() != null ? o.getCustomer().getEmail() : "";
+            String phone = o.getRecipientPhone() != null ? o.getRecipientPhone() : (o.getCustomer() != null && o.getCustomer().getPhone() != null ? o.getCustomer().getPhone() : "");
+            String address = o.getShippingAddress() != null ? o.getShippingAddress() : "";
+            String date = o.getCreatedAt() != null ? o.getCreatedAt().toString() : "";
+            String total = o.getTotal() != null ? o.getTotal().toPlainString() : "0";
+            String paymentMethod = o.getPaymentMethod() != null ? o.getPaymentMethod() : "COD";
+            String status = o.getStatus() != null ? o.getStatus() : "";
+
+            sb.append(escapeCsv(String.valueOf(o.getId()))).append(",")
+              .append(escapeCsv(customerName + " (" + email + ")")).append(",")
+              .append(escapeCsv(recipient)).append(",")
+              .append(escapeCsv(phone)).append(",")
+              .append(escapeCsv(address)).append(",")
+              .append(escapeCsv(date)).append(",")
+              .append(escapeCsv(total)).append(",")
+              .append(escapeCsv(paymentMethod)).append(",")
+              .append(escapeCsv(status)).append("\n");
+        }
+        return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private String escapeCsv(String value) {
+        if (value == null) return "";
+        if (value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r")) {
+            return "\"" + value.replace("\"", "\"\"") + "\"";
+        }
+        return value;
+    }
+
+    public record DailyRevenuePoint(LocalDate date, String label, BigDecimal revenue, long orderCount) {
     }
 
     public record ProductSales(iuh.fit.demoprj.model.entity.Product product, long unitsSold) {

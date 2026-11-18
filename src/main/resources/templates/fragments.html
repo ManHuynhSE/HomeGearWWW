@@ -24,7 +24,34 @@
     </form>
     <div class="store-header-actions">
       <a class="store-action" href="/cart" aria-label="Giỏ hàng"><span class="store-action-icon"><i class="bi bi-bag"></i><span class="store-cart-count" th:text="${cartCount}"></span></span><span>Giỏ hàng</span></a>
-      <a class="store-action" th:href="${isAdmin ? '/admin' : (currentUser != null ? '/orders' : '/login')}"><span class="store-action-icon"><i class="bi bi-person"></i></span><span th:text="${currentUser != null ? 'Tài khoản' : 'Đăng nhập'}"></span></a>
+      <div th:if="${currentUser != null}" class="dropdown d-inline-block">
+        <button class="store-action dropdown-toggle border-0 bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="store-action-icon"><i class="bi" th:classappend="${isAdmin ? ' bi-person-gear' : ' bi-person-fill'}"></i></span>
+          <span th:text="${isAdmin ? 'Quản trị' : 'Tài khoản'}">Tài khoản</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm rounded-3 mt-2 border-0">
+          <li>
+            <div class="px-3 py-1">
+              <h6 class="dropdown-header p-0 text-truncate fw-bold text-dark" th:text="${currentUser.name}">user@example.com</h6>
+              <span th:if="${isAdmin}" class="badge bg-danger-subtle text-danger small">Quản trị viên</span>
+              <span th:unless="${isAdmin}" class="badge bg-primary-subtle text-primary small">Khách hàng</span>
+            </div>
+          </li>
+          <li><hr class="dropdown-divider"></li>
+          <li th:if="${isAdmin}"><a class="dropdown-item py-2" href="/admin"><i class="bi bi-speedometer2 me-2 text-danger"></i>Trang quản trị</a></li>
+          <li><a class="dropdown-item py-2" href="/account/profile"><i class="bi bi-person me-2 text-primary"></i>Hồ sơ cá nhân</a></li>
+          <li th:if="${!isAdmin}"><a class="dropdown-item py-2" href="/account/addresses"><i class="bi bi-geo-alt me-2 text-primary"></i>Sổ địa chỉ</a></li>
+          <li><a class="dropdown-item py-2" href="/orders"><i class="bi bi-receipt me-2 text-primary"></i>Đơn hàng của tôi</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <form method="post" action="/logout" class="px-2 py-1">
+              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+              <button type="submit" class="dropdown-item text-danger rounded py-1"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+      <a th:if="${currentUser == null}" class="store-action" href="/login"><span class="store-action-icon"><i class="bi bi-person"></i></span><span>Đăng nhập</span></a>
       <a th:if="${isAdmin}" class="store-admin-link" href="/admin" aria-label="Quản trị"><i class="bi bi-speedometer2"></i></a>
       <button class="store-mobile-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#storeNav" aria-controls="storeNav" aria-expanded="false" aria-label="Mở menu"><i class="bi bi-list"></i></button>
     </div>
@@ -45,8 +72,14 @@
           </div>
         </div>
         <a class="store-nav-link" href="/products"><i class="bi bi-stars"></i> Sản phẩm</a>
-        <a th:if="${currentUser != null and !isAdmin}" class="store-nav-link" href="/orders"><i class="bi bi-receipt"></i> Đơn hàng của tôi</a>
-        <a th:if="${isAdmin}" class="store-nav-link" href="/admin"><i class="bi bi-gear"></i> Quản trị</a>
+        <a th:if="${isAdmin}" class="store-nav-link" href="/admin"><i class="bi bi-speedometer2"></i> Trang quản trị</a>
+        <a th:if="${currentUser != null}" class="store-nav-link" href="/account/profile"><i class="bi bi-person"></i> Hồ sơ cá nhân</a>
+        <a th:if="${currentUser != null and !isAdmin}" class="store-nav-link" href="/account/addresses"><i class="bi bi-geo-alt"></i> Sổ địa chỉ</a>
+        <a th:if="${currentUser != null}" class="store-nav-link" href="/orders"><i class="bi bi-receipt"></i> Đơn hàng của tôi</a>
+        <form th:if="${currentUser != null}" method="post" action="/logout" class="d-inline">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <button type="submit" class="store-nav-link text-danger border-0 bg-transparent w-100 text-start"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
+        </form>
       </div>
     </div>
   </nav>
@@ -64,6 +97,7 @@
         <ul class="list-unstyled store-footer-links d-grid gap-2 mb-0">
           <li><a class="link-secondary text-decoration-none" href="/products">Tất cả sản phẩm</a></li>
           <li><a class="link-secondary text-decoration-none" href="/cart">Giỏ hàng</a></li>
+          <li><a class="link-secondary text-decoration-none" href="/account/profile">Tài khoản của tôi</a></li>
           <li><a class="link-secondary text-decoration-none" href="/orders">Lịch sử đơn hàng</a></li>
           <li th:if="${storePolicies['shipping'] != ''}"><a class="link-secondary text-decoration-none" th:href="${storePolicies['shipping']}">Chính sách vận chuyển</a></li>
           <li th:if="${storePolicies['returns'] != ''}"><a class="link-secondary text-decoration-none" th:href="${storePolicies['returns']}">Chính sách đổi trả</a></li>

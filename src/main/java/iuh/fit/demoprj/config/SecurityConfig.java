@@ -37,7 +37,7 @@ public class SecurityConfig {
                                 "/css/**", "/error", "/api/chat/**", "/api/track").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/checkout", "/checkout/**", "/orders/**", "/account/**")
+                        .requestMatchers("/checkout", "/checkout/**", "/orders", "/orders/**", "/account", "/account/**")
                         .hasAnyRole("CUSTOMER", "ADMIN")
                         .anyRequest().permitAll())
                 .formLogin(form -> form
@@ -48,5 +48,3 @@ public class SecurityConfig {
         return http.build();
     }
 }
-
-

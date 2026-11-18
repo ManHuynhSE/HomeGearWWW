@@ -1,6 +1,9 @@
 package iuh.fit.demoprj.controller;
 
+import iuh.fit.demoprj.model.entity.CustomerAddress;
 import iuh.fit.demoprj.model.entity.Product;
+import iuh.fit.demoprj.model.entity.UserAccount;
+import iuh.fit.demoprj.service.AccountService;
 import iuh.fit.demoprj.service.CatalogService;
 import iuh.fit.demoprj.service.OrderService;
 import iuh.fit.demoprj.tracking.model.EventSource;
@@ -15,7 +18,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -34,6 +39,7 @@ public class CartController {
     private final OrderService orders;
     private final TrackingService tracking;
     private final TrackingContextFactory trackingContextFactory;
+    private final AccountService accountService;
 
     @Value("${homegear.shipping.free-threshold:500000}")
     private BigDecimal freeShippingThreshold;
@@ -46,10 +52,18 @@ public class CartController {
 
     public CartController(CatalogService catalog, OrderService orders,
                           TrackingService tracking, TrackingContextFactory trackingContextFactory) {
+        this(catalog, orders, tracking, trackingContextFactory, null);
+    }
+
+    @Autowired
+    public CartController(CatalogService catalog, OrderService orders,
+                          TrackingService tracking, TrackingContextFactory trackingContextFactory,
+                          AccountService accountService) {
         this.catalog = catalog;
         this.orders = orders;
         this.tracking = tracking;
         this.trackingContextFactory = trackingContextFactory;
+        this.accountService = accountService;
     }
 
     @SuppressWarnings("unchecked")
@@ -138,8 +152,12 @@ public class CartController {
         return "redirect:/cart";
     }
 
-    @GetMapping("/checkout")
     public String checkoutPage(HttpSession session, Model model) {
+        return checkoutPage(session, null, model);
+    }
+
+    @GetMapping("/checkout")
+    public String checkoutPage(HttpSession session, Authentication authentication, Model model) {
         if (cart(session) == null || cart(session).isEmpty()) return "redirect:/cart";
         String checkoutToken = (String) session.getAttribute(CHECKOUT_TOKEN);
         if (checkoutToken == null || checkoutToken.isBlank()) {
@@ -147,9 +165,35 @@ public class CartController {
             session.setAttribute(CHECKOUT_TOKEN, checkoutToken);
         }
         model.addAttribute("checkoutToken", checkoutToken);
-        model.addAttribute("recipientName", "");
-        model.addAttribute("recipientPhone", "");
-        model.addAttribute("shippingAddress", "");
+
+        String recipientName = "";
+        String recipientPhone = "";
+        String shippingAddress = "";
+        List<CustomerAddress> savedAddresses = List.of();
+
+        if (authentication != null && authentication.isAuthenticated() && accountService != null) {
+            try {
+                UserAccount user = accountService.getByEmail(authentication.getName());
+                savedAddresses = accountService.getAddresses(authentication.getName());
+                Optional<CustomerAddress> defaultAddr = accountService.getDefaultAddress(authentication.getName());
+                if (defaultAddr.isPresent()) {
+                    CustomerAddress addr = defaultAddr.get();
+                    recipientName = addr.getRecipientName();
+                    recipientPhone = addr.getPhone();
+                    shippingAddress = addr.getAddressDetail();
+                } else {
+                    recipientName = user.getFullName() != null ? user.getFullName() : "";
+                    recipientPhone = user.getPhone() != null ? user.getPhone() : "";
+                    shippingAddress = user.getAddress() != null ? user.getAddress() : "";
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        model.addAttribute("savedAddresses", savedAddresses);
+        model.addAttribute("recipientName", recipientName);
+        model.addAttribute("recipientPhone", recipientPhone);
+        model.addAttribute("shippingAddress", shippingAddress);
         model.addAttribute("codEnabled", codEnabled);
         if (!codEnabled) {
             model.addAttribute("error", "Thanh toán đang tạm ngưng vì cửa hàng chưa bật phương thức khả dụng.");
@@ -158,11 +202,18 @@ public class CartController {
         return "checkout";
     }
 
+    public String checkout(String checkoutToken, String recipientName, String recipientPhone,
+                           String shippingAddress, HttpSession session,
+                           Authentication authentication, Model model) {
+        return checkout(checkoutToken, recipientName, recipientPhone, shippingAddress, false, session, authentication, model);
+    }
+
     @PostMapping("/checkout")
     public String checkout(@RequestParam String checkoutToken,
                            @RequestParam String recipientName,
                            @RequestParam String recipientPhone,
                            @RequestParam String shippingAddress,
+                           @RequestParam(required = false, defaultValue = "false") boolean saveAddress,
                            HttpSession session, Authentication authentication, Model model) {
         if (authentication == null || !authentication.isAuthenticated()) return "redirect:/login";
         if (!checkoutToken.equals(session.getAttribute(CHECKOUT_TOKEN))) {
@@ -173,6 +224,7 @@ public class CartController {
             model.addAttribute("recipientName", "");
             model.addAttribute("recipientPhone", "");
             model.addAttribute("shippingAddress", "");
+            model.addAttribute("savedAddresses", accountService != null ? accountService.getAddresses(authentication.getName()) : List.of());
             addCartSummary(session, model);
             return "checkout";
         }
@@ -183,6 +235,7 @@ public class CartController {
             model.addAttribute("shippingAddress", shippingAddress);
             model.addAttribute("checkoutToken", checkoutToken);
             model.addAttribute("codEnabled", false);
+            model.addAttribute("savedAddresses", accountService != null ? accountService.getAddresses(authentication.getName()) : List.of());
             addCartSummary(session, model);
             return "checkout";
         }
@@ -195,6 +248,12 @@ public class CartController {
                 session.removeAttribute(CART);
                 session.removeAttribute(CHECKOUT_TOKEN);
             }
+            if (saveAddress && accountService != null) {
+                try {
+                    accountService.addAddress(authentication.getName(), recipientName, recipientPhone, shippingAddress, false);
+                } catch (Exception ignored) {
+                }
+            }
             return "redirect:/checkout/success/" + order.getId();
         } catch (IllegalArgumentException ex) {
             model.addAttribute("error", ex.getMessage());
@@ -203,6 +262,7 @@ public class CartController {
             model.addAttribute("shippingAddress", shippingAddress);
             model.addAttribute("checkoutToken", checkoutToken);
             model.addAttribute("codEnabled", codEnabled);
+            model.addAttribute("savedAddresses", accountService != null ? accountService.getAddresses(authentication.getName()) : List.of());
             addCartSummary(session, model);
             return "checkout";
         }

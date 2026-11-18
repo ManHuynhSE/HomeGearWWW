@@ -1,6 +1,20 @@
 (() => {
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-  const productLinkPattern = /\[([^\]\r\n]+)\]\(\/products\/([1-9]\d*)\)|(^|[\s(])\/products\/([1-9]\d*)(?![A-Za-z0-9/?#-])/g;
+  const productLinkPattern = /\[([^\]\r\n]+)\]\(([^)\s]+)\)|(^|[\s(])(\/san-pham\/[a-z0-9-]+-[1-9]\d*|\/products\/[1-9]\d*)(?![A-Za-z0-9/?#-])/gi;
+
+  const getInternalProductLink = target => {
+    try {
+      const path = new URL(target, window.location.origin).pathname;
+      const match = path.match(/^\/san-pham\/[a-z0-9-]+-([1-9]\d*)$/i)
+        || path.match(/^\/products\/([1-9]\d*)$/);
+      if (!match) return null;
+      const productId = match[1];
+      if (!Number.isSafeInteger(Number(productId))) return null;
+      return { path, productId };
+    } catch {
+      return null;
+    }
+  };
 
   const addAssistantMessage = (body, text, trackProducts) => {
     if (!trackProducts) {
@@ -13,17 +27,21 @@
     while ((match = productLinkPattern.exec(text)) !== null) {
       const leadingText = match[3] || "";
       const linkStart = match.index + leadingText.length;
-      const productId = match[2] || match[4];
-      const numericId = Number(productId);
-      if (!Number.isSafeInteger(numericId)) continue;
-
+      const target = match[2] || match[4];
+      const product = getInternalProductLink(target);
       body.append(document.createTextNode(text.slice(lastIndex, linkStart)));
+      if (!product) {
+        body.append(document.createTextNode(text.slice(linkStart, productLinkPattern.lastIndex)));
+        lastIndex = productLinkPattern.lastIndex;
+        continue;
+      }
+
       const link = document.createElement("a");
-      link.href = `/products/${productId}`;
+      link.href = product.path;
       link.dataset.track = "PRODUCT_CLICK";
-      link.dataset.productId = productId;
+      link.dataset.productId = product.productId;
       link.dataset.source = "CHATBOT";
-      link.textContent = match[1] || `/products/${productId}`;
+      link.textContent = match[1] || target;
       body.append(link);
       lastIndex = productLinkPattern.lastIndex;
     }

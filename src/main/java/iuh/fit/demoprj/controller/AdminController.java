@@ -15,10 +15,15 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
@@ -55,18 +60,21 @@ public class AdminController {
                             @RequestParam(required = false) Long editCategory,
                             @RequestParam(required = false) Long editCustomer,
                             @RequestParam(required = false) String productKeyword,
+                            @RequestParam(required = false) String stockFilter,
                             @RequestParam(required = false) String customerKeyword,
                             @RequestParam(required = false) String orderKeyword,
                             @RequestParam(required = false) String orderStatus,
+                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate orderFromDate,
+                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate orderToDate,
                             @RequestParam(defaultValue = "7") String days,
                             @RequestParam(defaultValue = "SCORE") EngagementMetric metric,
                             Model model) {
         List<CustomerOrder> allOrders = admin.searchOrders(null, null);
         var allProducts = catalog.search(null);
         var allCustomers = admin.findCustomers();
-        model.addAttribute("products", catalog.search(productKeyword));
+        model.addAttribute("products", catalog.search(productKeyword, stockFilter, null));
         model.addAttribute("categories", catalog.getCategories());
-        model.addAttribute("orders", admin.searchOrders(orderKeyword, orderStatus));
+        model.addAttribute("orders", admin.searchOrders(orderKeyword, orderStatus, orderFromDate, orderToDate));
         model.addAttribute("customers", admin.searchCustomers(customerKeyword));
         model.addAttribute("orderStatuses", admin.getOrderStatuses());
         model.addAttribute("revenue", admin.calculateRevenue(allOrders));
@@ -78,9 +86,21 @@ public class AdminController {
         model.addAttribute("shippingOrderCount", allOrders.stream().filter(order -> "SHIPPING".equals(order.getStatus())).count());
         model.addAttribute("completedOrderCount", allOrders.stream().filter(order -> "COMPLETED".equals(order.getStatus())).count());
         model.addAttribute("productKeyword", productKeyword == null ? "" : productKeyword);
+        model.addAttribute("stockFilter", stockFilter == null ? "" : stockFilter);
         model.addAttribute("customerKeyword", customerKeyword == null ? "" : customerKeyword);
         model.addAttribute("orderKeyword", orderKeyword == null ? "" : orderKeyword);
         model.addAttribute("orderStatus", orderStatus == null ? "" : orderStatus);
+        model.addAttribute("orderFromDate", orderFromDate);
+        model.addAttribute("orderToDate", orderToDate);
+
+        LocalDate today = LocalDate.now();
+        model.addAttribute("revenueChartData", admin.getDailyRevenueChart(7));
+        try {
+            model.addAttribute("topSellingProducts", admin.getTopSellingProducts(today.minusDays(30), today, 5));
+        } catch (Exception ex) {
+            model.addAttribute("topSellingProducts", List.of());
+        }
+
         AnalyticsRange analyticsRange = analyticsRange(days);
         List<ProductEngagement> topProducts = analytics.getTopProducts(
                 analyticsRange.from(), analyticsRange.to(), 5, metric);
@@ -113,8 +133,8 @@ public class AdminController {
     private String dashboard(Long editProduct, Long editCategory, Long editCustomer,
                              String productKeyword, String customerKeyword, String orderKeyword,
                              String orderStatus, Model model) {
-        return dashboard(editProduct, editCategory, editCustomer, productKeyword, customerKeyword,
-                orderKeyword, orderStatus, "7", EngagementMetric.SCORE, model);
+        return dashboard(editProduct, editCategory, editCustomer, productKeyword, null, customerKeyword,
+                orderKeyword, orderStatus, null, null, "7", EngagementMetric.SCORE, model);
     }
 
     private AnalyticsRange analyticsRange(String days) {
@@ -244,4 +264,125 @@ public class AdminController {
             return "admin-order-detail";
         }
     }
+
+    @PostMapping("/admin/products/{id}/toggle-active")
+    public String toggleProductActive(@PathVariable Long id) {
+        catalog.toggleProductActive(id);
+        return "redirect:/admin?success=product#products";
+    }
+
+    @PostMapping("/admin/products/bulk")
+    public String bulkProducts(@RequestParam(value = "selectedProductIds", required = false) List<Long> ids,
+                               @RequestParam String action) {
+        if (ids == null || ids.isEmpty()) {
+            return "redirect:/admin?error=no-selection#products";
+        }
+        if ("activate".equalsIgnoreCase(action)) {
+            catalog.bulkUpdateProductStatus(ids, true);
+            return "redirect:/admin?success=bulk-activated#products";
+        } else if ("deactivate".equalsIgnoreCase(action)) {
+            catalog.bulkUpdateProductStatus(ids, false);
+            return "redirect:/admin?success=bulk-deactivated#products";
+        } else if ("delete".equalsIgnoreCase(action)) {
+            CatalogService.BulkDeleteResult result = catalog.bulkDeleteProducts(ids, orderItems);
+            return "redirect:/admin?success=bulk-deleted&deleted=" + result.deletedCount() + "&skipped=" + result.skippedCount() + "#products";
+        }
+        return "redirect:/admin#products";
+    }
+
+    @GetMapping("/admin/orders/export-csv")
+    public ResponseEntity<byte[]> exportOrdersCsv(
+            @RequestParam(required = false) String orderKeyword,
+            @RequestParam(required = false) String orderStatus,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate orderFromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate orderToDate) {
+        List<CustomerOrder> filteredOrders = admin.searchOrders(orderKeyword, orderStatus, orderFromDate, orderToDate);
+        byte[] csvData = admin.exportOrdersCsv(filteredOrders);
+        String filename = "don-hang-homegear-" + LocalDate.now().toString() + ".csv";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(csvData);
+    }
+
+    @GetMapping("/admin/orders/{id}/invoice")
+    public String orderInvoice(@PathVariable Long id, Model model) {
+        model.addAttribute("order", admin.getOrder(id));
+        return "admin-invoice";
+    }
+
+    // ================= REST APIs for Seamless Admin UX (No Full Page Reload) =================
+
+    @GetMapping("/admin/api/products/{id}")
+    @ResponseBody
+    public ResponseEntity<ProductDetailDto> getProductApi(@PathVariable Long id) {
+        var product = catalog.getProduct(id);
+        String specText = catalog.getProductSpecificationsText(id);
+        return ResponseEntity.ok(new ProductDetailDto(
+                product.getId(),
+                product.getName(),
+                product.getPrice(),
+                product.getOriginalPrice(),
+                product.getStock(),
+                product.isActive(),
+                product.getCategory() != null ? product.getCategory().getId() : null,
+                product.getDescription(),
+                product.getImageUrl(),
+                product.getImageAttribution(),
+                product.getImageSourceUrl(),
+                product.getPromotionStartsAt() != null ? product.getPromotionStartsAt().toString() : null,
+                product.getPromotionEndsAt() != null ? product.getPromotionEndsAt().toString() : null,
+                specText
+        ));
+    }
+
+    @PostMapping("/admin/api/products/{id}/toggle-active")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> toggleProductActiveApi(@PathVariable Long id) {
+        var product = catalog.toggleProductActive(id);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "id", product.getId(),
+                "active", product.isActive()
+        ));
+    }
+
+    @GetMapping("/admin/api/categories/{id}")
+    @ResponseBody
+    public ResponseEntity<CategoryDetailDto> getCategoryApi(@PathVariable Long id) {
+        var cat = catalog.getCategory(id);
+        return ResponseEntity.ok(new CategoryDetailDto(cat.getId(), cat.getName()));
+    }
+
+    @GetMapping("/admin/api/customers/{id}")
+    @ResponseBody
+    public ResponseEntity<CustomerDetailDto> getCustomerApi(@PathVariable Long id) {
+        var cust = admin.getCustomer(id);
+        return ResponseEntity.ok(new CustomerDetailDto(
+                cust.getId(),
+                cust.getFullName() != null ? cust.getFullName() : "",
+                cust.getEmail()
+        ));
+    }
+
+    public record ProductDetailDto(
+            Long id,
+            String name,
+            BigDecimal price,
+            BigDecimal originalPrice,
+            int stock,
+            boolean active,
+            Long categoryId,
+            String description,
+            String imageUrl,
+            String imageAttribution,
+            String imageSourceUrl,
+            String promotionStartsAt,
+            String promotionEndsAt,
+            String specificationText
+    ) {}
+
+    public record CategoryDetailDto(Long id, String name) {}
+
+    public record CustomerDetailDto(Long id, String fullName, String email) {}
 }

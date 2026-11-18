@@ -18,19 +18,48 @@
       <form class="card border-0 shadow-sm rounded-4 p-4 p-md-5" method="post" action="/checkout">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <input type="hidden" name="checkoutToken" th:value="${checkoutToken}">
-        <h2 class="h5 fw-bold mb-4"><i class="bi bi-geo-alt text-primary me-2"></i>Địa chỉ nhận hàng</h2>
-        <label class="form-label" for="recipientName">Họ tên người nhận</label>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-bold mb-0"><i class="bi bi-geo-alt text-primary me-2"></i>Địa chỉ nhận hàng</h2>
+          <a th:if="${currentUser != null}" href="/account/addresses" target="_blank" class="small text-decoration-none">
+            Quản lý sổ địa chỉ <i class="bi bi-box-arrow-up-right"></i>
+          </a>
+        </div>
+
+        <!-- Chọn từ sổ địa chỉ nếu có -->
+        <div th:if="${savedAddresses != null and !#lists.isEmpty(savedAddresses)}" class="mb-3 p-3 bg-light rounded-3">
+          <label class="form-label small fw-bold text-secondary mb-2" for="savedAddressSelect">
+            <i class="bi bi-journal-bookmark me-1"></i>Chọn nhanh từ sổ địa chỉ đã lưu:
+          </label>
+          <select id="savedAddressSelect" class="form-select form-select-sm" onchange="applySavedAddress(this)">
+            <option value="">-- Chọn địa chỉ có sẵn --</option>
+            <option th:each="addr : ${savedAddresses}"
+                    th:value="${addr.id}"
+                    th:attr="data-name=${addr.recipientName}, data-phone=${addr.phone}, data-address=${addr.addressDetail}"
+                    th:selected="${addr.default}"
+                    th:text="${addr.recipientName} + ' - ' + ${addr.phone} + ' (' + ${addr.addressDetail} + ')' + (${addr.default} ? ' [Mặc định]' : '')">
+            </option>
+          </select>
+        </div>
+
+        <label class="form-label" for="recipientName">Họ tên người nhận <span class="text-danger">*</span></label>
         <input id="recipientName" class="form-control mb-3" name="recipientName" maxlength="120"
                autocomplete="name" required th:value="${recipientName}">
-        <label class="form-label" for="recipientPhone">Số điện thoại</label>
+        <label class="form-label" for="recipientPhone">Số điện thoại <span class="text-danger">*</span></label>
         <input id="recipientPhone" class="form-control mb-3" name="recipientPhone" type="tel"
                autocomplete="tel" inputmode="tel" maxlength="32" placeholder="Ví dụ: 0912345678"
                pattern="(0|\+84)[0-9 ()\-.]{9,16}" required th:value="${recipientPhone}">
-        <label class="form-label" for="shippingAddress">Địa chỉ chi tiết</label>
-        <textarea id="shippingAddress" class="form-control mb-4" name="shippingAddress" rows="3"
+        <label class="form-label" for="shippingAddress">Địa chỉ chi tiết <span class="text-danger">*</span></label>
+        <textarea id="shippingAddress" class="form-control mb-3" name="shippingAddress" rows="3"
                   maxlength="500" autocomplete="street-address"
                   placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"
                   required th:text="${shippingAddress}"></textarea>
+
+        <div th:if="${currentUser != null}" class="form-check mb-4">
+          <input class="form-check-input" type="checkbox" name="saveAddress" value="true" id="saveAddressCheck">
+          <label class="form-check-label small text-secondary" for="saveAddressCheck">
+            Lưu địa chỉ này vào sổ địa chỉ để sử dụng cho lần mua sau
+          </label>
+        </div>
 
         <h2 class="h5 fw-bold mb-3"><i class="bi bi-truck text-primary me-2"></i>Vận chuyển</h2>
         <div class="checkout-option mb-4">
@@ -70,5 +99,15 @@
   </div>
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
+<script>
+  function applySavedAddress(selectElem) {
+    const selectedOption = selectElem.options[selectElem.selectedIndex];
+    if (selectedOption && selectedOption.dataset.name) {
+      document.getElementById('recipientName').value = selectedOption.dataset.name;
+      document.getElementById('recipientPhone').value = selectedOption.dataset.phone;
+      document.getElementById('shippingAddress').value = selectedOption.dataset.address;
+    }
+  }
+</script>
 </body>
 </html>
