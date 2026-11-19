@@ -1,6 +1,8 @@
 package iuh.fit.demoprj.controller;
 
 import iuh.fit.demoprj.service.CatalogService;
+import iuh.fit.demoprj.service.ProductImageService;
+import iuh.fit.demoprj.service.ProductImageService.ProductImageView;
 import iuh.fit.demoprj.service.OrderService;
 import iuh.fit.demoprj.service.AdminService;
 import iuh.fit.demoprj.model.entity.CustomerOrder;
@@ -25,10 +27,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MultipartFile;
 
 @Controller
 public class AdminController {
     private final CatalogService catalog;
+    private final ProductImageService productImages;
     private final OrderService orders;
     private final iuh.fit.demoprj.repository.OrderItemRepository orderItems;
     private final AdminService admin;
@@ -36,11 +40,12 @@ public class AdminController {
     private final TrackingProperties trackingProperties;
     private final Clock clock;
 
-    public AdminController(CatalogService catalog, OrderService orders,
+    public AdminController(CatalogService catalog, ProductImageService productImages, OrderService orders,
                            iuh.fit.demoprj.repository.OrderItemRepository orderItems,
                            AdminService admin, AnalyticsService analytics,
                            TrackingProperties trackingProperties, Clock trackingClock) {
         this.catalog = catalog;
+        this.productImages = productImages;
         this.orders = orders;
         this.orderItems = orderItems;
         this.admin = admin;
@@ -197,12 +202,25 @@ public class AdminController {
                               @RequestParam(defaultValue = "") String imageSourceUrl,
                               @RequestParam(defaultValue = "") String specificationText,
                               @RequestParam Long categoryId,
-                              @RequestParam(required = false) Boolean active, Model model) {
+                              @RequestParam(required = false) Boolean active,
+                              @RequestParam(name = "images", required = false) List<MultipartFile> images,
+                              Model model) {
         try {
             boolean isActive = active != null ? active : id == null || catalog.getProduct(id).isActive();
-            catalog.saveProduct(id, name, price, stock, originalPrice,
+            var savedProduct = catalog.saveProduct(id, name, price, stock, originalPrice,
                     promotionStartsAt, promotionEndsAt, description, imageUrl,
                     imageAttribution, imageSourceUrl, specificationText, categoryId, isActive);
+            if (images != null && images.stream().anyMatch(image -> image != null && !image.isEmpty())) {
+                try {
+                    productImages.addImages(savedProduct.getId(), images);
+                } catch (RuntimeException uploadException) {
+                    String page = dashboard(savedProduct.getId(), null, null, null, null, null, null,
+                            model.addAttribute("error", "Thông tin sản phẩm đã lưu nhưng tải ảnh thất bại: "
+                                    + uploadException.getMessage()));
+                    model.addAttribute("productSpecificationsText", specificationText);
+                    return page;
+                }
+            }
             return "redirect:/admin?success=product";
         } catch (IllegalArgumentException ex) {
             String page = dashboard(id, null, null, null, null, null, null,
@@ -334,6 +352,25 @@ public class AdminController {
                 product.getPromotionEndsAt() != null ? product.getPromotionEndsAt().toString() : null,
                 specText
         ));
+    }
+
+    @GetMapping("/admin/api/products/{id}/images")
+    @ResponseBody
+    public List<ProductImageView> getProductImagesApi(@PathVariable Long id) {
+        return productImages.listImages(id);
+    }
+
+    @DeleteMapping("/admin/api/products/{productId}/images/{imageId}")
+    @ResponseBody
+    public List<ProductImageView> deleteProductImageApi(@PathVariable Long productId, @PathVariable Long imageId) {
+        return productImages.deleteImage(productId, imageId);
+    }
+
+    @PostMapping("/admin/api/products/{productId}/images/{imageId}/primary")
+    @ResponseBody
+    public List<ProductImageView> setPrimaryProductImageApi(
+            @PathVariable Long productId, @PathVariable Long imageId) {
+        return productImages.setPrimary(productId, imageId);
     }
 
     @PostMapping("/admin/api/products/{id}/toggle-active")

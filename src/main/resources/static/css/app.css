@@ -744,6 +744,10 @@ body.admin-page {
     height: 100%;
     object-fit: cover;
 }
+.product-admin-image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 12px; }
+.product-admin-image-card { min-width: 0; padding: 8px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+.product-admin-image-card img { display: block; width: 100%; height: 100px; border-radius: 7px; object-fit: cover; background: #f1f5f9; }
+.product-admin-image-card .btn { width: 100%; margin-top: 7px; font-size: .75rem; }
 .demo-img-preview-remove {
     position: absolute;
     top: 2px;

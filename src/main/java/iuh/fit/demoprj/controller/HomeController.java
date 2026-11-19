@@ -2,6 +2,7 @@ package iuh.fit.demoprj.controller;
 
 import iuh.fit.demoprj.service.CatalogService;
 import iuh.fit.demoprj.model.entity.Product;
+import iuh.fit.demoprj.model.entity.ProductImage;
 import iuh.fit.demoprj.repository.OrderItemRepository;
 import iuh.fit.demoprj.tracking.model.EventSource;
 import iuh.fit.demoprj.tracking.model.EventType;
@@ -151,12 +152,23 @@ public class HomeController {
                 && product.getPromotionEndsAt() != null
                 && product.getPromotionEndsAt().isAfter(now));
         List<ProductGalleryItem> galleryImages = new ArrayList<>();
-        if (product.getImageUrl() != null && !product.getImageUrl().isBlank()) {
+        if (!product.getGalleryImages().isEmpty()) {
+            boolean legacyImageAlreadyListed = product.getGalleryImages().stream()
+                    .anyMatch(image -> java.util.Objects.equals(image.getImageUrl(), product.getImageUrl()));
+            if (product.getImageUrl() != null && !product.getImageUrl().isBlank()
+                    && !legacyImageAlreadyListed) {
+                galleryImages.add(new ProductGalleryItem(
+                        product.getImageUrl(), product.getImageAttribution(), product.getImageSourceUrl()));
+            }
+            product.getGalleryImages().stream()
+                    .sorted(java.util.Comparator.comparing(ProductImage::isPrimary).reversed()
+                            .thenComparingInt(ProductImage::getDisplayOrder))
+                    .forEach(image -> galleryImages.add(new ProductGalleryItem(
+                            image.getImageUrl(), image.getImageAttribution(), image.getImageSourceUrl())));
+        } else if (product.getImageUrl() != null && !product.getImageUrl().isBlank()) {
             galleryImages.add(new ProductGalleryItem(
                     product.getImageUrl(), product.getImageAttribution(), product.getImageSourceUrl()));
         }
-        product.getGalleryImages().forEach(image -> galleryImages.add(new ProductGalleryItem(
-                image.getImageUrl(), image.getImageAttribution(), image.getImageSourceUrl())));
         model.addAttribute("galleryImages", galleryImages);
         List<Product> relatedProducts = catalog.getRelatedProducts(product);
         List<Product> arrivals = catalog.getNewArrivals();

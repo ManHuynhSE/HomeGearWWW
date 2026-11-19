@@ -42,6 +42,42 @@ Không commit `.env`; file này đã được Git ignore. Có thể bỏ qua ho�
 
 `TRACKING_SALT` dùng để băm session ID cho tracking. Hãy thay giá trị mẫu bằng chuỗi bí mật ngẫu nhiên dài ít nhất 32 ký tự và giữ ổn định qua các lần chạy; không dùng lại API key hoặc mật khẩu database. Nếu chưa cấu hình salt, tracking sẽ bỏ qua sự kiện thay vì lưu session ID chưa được băm.
 
+### Cấu hình ảnh Amazon S3
+
+Điền `S3_BUCKET` và `AWS_REGION` trong `.env`. Ứng dụng dùng AWS SDK default credential provider chain; trên máy phát triển có thể cấu hình AWS CLI profile (`AWS_PROFILE`) hoặc biến môi trường AWS credentials, còn trên AWS nên gắn IAM role cho máy chạy ứng dụng. Không đặt access key/secret key trong source, README hay Git.
+
+Bucket được chọn là public-read cho object ảnh sản phẩm: bật public access chỉ ở bucket cần thiết, không cấp quyền list bucket và không dùng ACL public. Bucket policy chỉ nên cho `s3:GetObject` trên `arn:aws:s3:::<bucket>/products/*`; IAM role/user của ứng dụng chỉ cần `s3:PutObject` và `s3:DeleteObject` trên cùng prefix. Việc ghi/xóa luôn do backend thực hiện; trình duyệt không nhận AWS credentials. Với môi trường production, nên chuyển sang CloudFront + bucket private để tăng bảo mật và khả năng cache.
+
+Trong trang quản trị, chọn tối đa 5 ảnh JPEG/PNG/WebP, mỗi ảnh không quá 5 MB. Có thể đặt ảnh chính và xóa ảnh cũ; ảnh chính được đồng bộ vào `products.image_url` để giữ tương thích với các màn hình hiện tại, còn toàn bộ gallery và object key được quản lý trong `product_images`. Các ảnh cũ ở `products.image_url` được chuyển vào gallery tự động khi ứng dụng khởi động.
+
+Bucket policy public-read mẫu (thay `<bucket>` bằng đúng tên bucket):
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "PublicReadProductImages",
+    "Effect": "Allow",
+    "Principal": "*",
+    "Action": "s3:GetObject",
+    "Resource": "arn:aws:s3:::<bucket>/products/*"
+  }]
+}
+```
+
+IAM policy gắn vào role/user của ứng dụng:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": ["s3:PutObject", "s3:DeleteObject"],
+    "Resource": "arn:aws:s3:::<bucket>/products/*"
+  }]
+}
+```
+
 ## 3. Chạy ứng dụng
 
 **Chạy cơ bản, AI tắt:**
@@ -100,6 +136,7 @@ Các bài kiểm thử tích hợp cần kết nối MariaDB theo cấu hình tr
 Profile `prod` yêu cầu `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` và `AI_API_KEY`; Hibernate dùng `ddl-auto: validate`, vector schema không tự khởi tạo. Trước khi chạy, cần chuẩn bị đầy đủ schema nghiệp vụ và áp dụng các script:
 
 - `src/main/resources/db/product_active.sql`
+- `src/main/resources/db/product_images_s3.sql`
 - `src/main/resources/db/vector_store_mariadb.sql`
 
 Chỉ chạy production khi database đã được sao lưu và schema đã sẵn sàng.

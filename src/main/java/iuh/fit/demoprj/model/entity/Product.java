@@ -52,7 +52,7 @@ public class Product {
     private Category category;
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("id ASC")
+    @OrderBy("displayOrder ASC, id ASC")
     private List<ProductImage> galleryImages = new ArrayList<>();
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -107,6 +107,10 @@ public class Product {
     public void addGalleryImage(ProductImage image) {
         image.setProduct(this);
         galleryImages.add(image);
+    }
+    public void removeGalleryImage(ProductImage image) {
+        galleryImages.remove(image);
+        image.setProduct(null);
     }
     public void setSpecifications(List<ProductSpecification> specifications) {
         this.specifications.clear();

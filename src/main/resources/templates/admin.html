@@ -699,7 +699,7 @@
 <div class="modal fade" id="productModal" tabindex="-1" aria-labelledby="productModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content border-0 shadow">
-      <form id="productForm" method="post" action="/admin/products/save">
+      <form id="productForm" method="post" action="/admin/products/save" enctype="multipart/form-data">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <input type="hidden" name="id" id="modalProductId" th:value="${editProduct != null ? editProduct.id : ''}">
 
@@ -776,35 +776,37 @@
               </div>
             </div>
 
-            <!-- Row 5: Main Image URL -->
+            <!-- Product images -->
+            <div class="col-12">
+              <div class="card border p-3">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                  <label class="form-label fw-semibold small mb-0" for="productImageFiles">
+                    Hình ảnh sản phẩm <span class="text-secondary fw-normal">(tối đa 5 ảnh, 5 MB/ảnh)</span>
+                  </label>
+                  <span class="small text-secondary">JPEG, PNG, WebP</span>
+                </div>
+                <input type="file" id="productImageFiles" name="images" multiple
+                       accept="image/jpeg,image/png,image/webp" class="form-control">
+                <div id="productImageUploadPreview" class="product-admin-image-grid mt-3" aria-live="polite"></div>
+                <div id="productImageGallery" class="product-admin-image-grid mt-3" aria-live="polite"></div>
+                <small class="text-secondary mt-2">
+                  Ảnh tải lên sẽ được lưu trên Amazon S3. Chọn “Đặt làm ảnh chính” hoặc xóa ảnh hiện có bên dưới.
+                </small>
+              </div>
+            </div>
+
+            <!-- Legacy image URL fields retained for existing external image links -->
             <div class="col-md-6">
-              <label class="form-label small fw-semibold">Đường dẫn ảnh chính (URL)</label>
-              <input class="form-control" name="imageUrl" id="modalProductImageUrl" placeholder="https://..." th:value="${editProduct != null ? editProduct.imageUrl : ''}">
+              <label class="form-label small fw-semibold">URL ảnh chính</label>
+              <input class="form-control" name="imageUrl" id="modalProductImageUrl" readonly placeholder="Chọn ảnh trong gallery để đổi ảnh chính" th:value="${editProduct != null ? editProduct.imageUrl : ''}">
             </div>
             <div class="col-md-3">
               <label class="form-label small text-secondary">Bản quyền / Nguồn ảnh</label>
-              <input class="form-control" name="imageAttribution" id="modalProductAttribution" placeholder="Nguồn ảnh" th:value="${editProduct != null ? editProduct.imageAttribution : ''}">
+              <input class="form-control" name="imageAttribution" id="modalProductAttribution" readonly placeholder="Nguồn ảnh" th:value="${editProduct != null ? editProduct.imageAttribution : ''}">
             </div>
             <div class="col-md-3">
               <label class="form-label small text-secondary">URL gốc của ảnh</label>
-              <input class="form-control" name="imageSourceUrl" id="modalProductSourceUrl" placeholder="https://..." th:value="${editProduct != null ? editProduct.imageSourceUrl : ''}">
-            </div>
-
-            <!-- Row 6: Multi-Image Upload (Demo Component) -->
-            <div class="col-12">
-              <div class="card border bg-light-subtle p-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <label class="form-label fw-semibold small mb-0">
-                    <i class="bi bi-images me-1 text-primary"></i> Upload nhiều ảnh sản phẩm <span class="badge bg-primary-subtle text-primary">Demo</span>
-                  </label>
-                  <span class="text-muted small">Tối đa 5 ảnh &middot; JPG, PNG, WebP &middot; &lt; 5MB/ảnh</span>
-                </div>
-                <input type="file" id="demoMultiImageInput" multiple accept="image/png, image/jpeg, image/webp" class="form-control">
-                <div id="demoImagePreviewGrid" class="demo-img-preview-grid"></div>
-                <small class="text-secondary mt-1 d-block fst-italic">
-                  * Chế độ Demo: Ảnh được kiểm tra định dạng và dung lượng tại trình duyệt để xem trước giao diện.
-                </small>
-              </div>
+              <input class="form-control" name="imageSourceUrl" id="modalProductSourceUrl" readonly placeholder="https://..." th:value="${editProduct != null ? editProduct.imageSourceUrl : ''}">
             </div>
 
           </div>
@@ -882,14 +884,127 @@
     document.getElementById('modalProductId').value = '';
     document.getElementById('productModalLabel').textContent = 'Thêm sản phẩm mới';
     document.getElementById('modalProductSubmitText').textContent = 'Thêm sản phẩm';
-    var preview = document.getElementById('demoImagePreviewGrid');
-    if (preview) preview.innerHTML = '';
+    document.getElementById('productImageGallery').replaceChildren();
+    document.getElementById('productImageUploadPreview').replaceChildren();
   }
 
   // ================= SEAMLESS UX: EDIT WITHOUT RELOAD =================
   document.addEventListener('DOMContentLoaded', function() {
     var csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
     var csrfHeader = document.querySelector('meta[name="csrf-header-name"]')?.getAttribute('content') || 'X-CSRF-TOKEN';
+    var imageGallery = document.getElementById('productImageGallery');
+    var imageUploadPreview = document.getElementById('productImageUploadPreview');
+    var imageInput = document.getElementById('productImageFiles');
+
+    function renderProductImages(images, productId) {
+      imageGallery.replaceChildren();
+      var primaryImage = images.find(function(image) { return image.primary; });
+      document.getElementById('modalProductImageUrl').value = primaryImage ? primaryImage.imageUrl : '';
+      document.getElementById('modalProductAttribution').value = primaryImage ? primaryImage.attribution || '' : '';
+      document.getElementById('modalProductSourceUrl').value = primaryImage ? primaryImage.sourceUrl || '' : '';
+      images.forEach(function(image, index) {
+        var card = document.createElement('div');
+        card.className = 'product-admin-image-card';
+        var preview = document.createElement('img');
+        preview.src = image.imageUrl;
+        preview.alt = 'Ảnh sản phẩm ' + (index + 1);
+        preview.loading = 'lazy';
+        card.appendChild(preview);
+
+        var label = document.createElement('div');
+        label.className = 'small text-center mt-2';
+        label.textContent = image.primary ? 'Ảnh chính' : 'Ảnh phụ';
+        card.appendChild(label);
+
+        if (image.id != null) {
+          if (!image.primary) {
+            var primaryButton = document.createElement('button');
+            primaryButton.type = 'button';
+            primaryButton.className = 'btn btn-sm btn-outline-primary';
+            primaryButton.textContent = 'Đặt làm ảnh chính';
+            primaryButton.addEventListener('click', function() {
+              updateProductImages('/admin/api/products/' + productId + '/images/' + image.id + '/primary', 'POST');
+            });
+            card.appendChild(primaryButton);
+          }
+          var deleteButton = document.createElement('button');
+          deleteButton.type = 'button';
+          deleteButton.className = 'btn btn-sm btn-outline-danger';
+          deleteButton.textContent = 'Xóa ảnh';
+          deleteButton.addEventListener('click', function() {
+            if (window.confirm('Xóa ảnh này khỏi sản phẩm?')) {
+              updateProductImages('/admin/api/products/' + productId + '/images/' + image.id, 'DELETE');
+            }
+          });
+          card.appendChild(deleteButton);
+        }
+        imageGallery.appendChild(card);
+      });
+    }
+
+    function updateProductImages(url, method) {
+      fetch(url, { method: method, headers: { [csrfHeader]: csrfToken } })
+        .then(function(res) {
+          if (!res.ok) return res.json().catch(function() { return {}; }).then(function(data) {
+            throw new Error(data.message || 'Không thể cập nhật ảnh sản phẩm.');
+          });
+          return res.json();
+        })
+        .then(function(images) {
+          renderProductImages(images, document.getElementById('modalProductId').value);
+        })
+        .catch(function(error) {
+          alert(error.message || 'Không thể cập nhật ảnh sản phẩm.');
+        });
+    }
+
+    function loadProductImages(productId) {
+      fetch('/admin/api/products/' + productId + '/images')
+        .then(function(res) {
+          if (!res.ok) throw new Error('Không thể tải ảnh sản phẩm.');
+          return res.json();
+        })
+        .then(function(images) {
+          renderProductImages(images, productId);
+        })
+        .catch(function(error) {
+          imageGallery.textContent = error.message;
+        });
+    }
+
+    if (imageInput) {
+      imageInput.addEventListener('change', function() {
+        imageUploadPreview.replaceChildren();
+        var files = Array.from(imageInput.files || []);
+        if (files.length > 5) {
+          alert('Mỗi sản phẩm được chọn tối đa 5 ảnh trong một lần lưu.');
+          imageInput.value = '';
+          return;
+        }
+        for (var file of files) {
+          if (file.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            alert('Chỉ chấp nhận JPEG, PNG hoặc WebP và dung lượng tối đa 5 MB/ảnh.');
+            imageInput.value = '';
+            imageUploadPreview.replaceChildren();
+            return;
+          }
+          var card = document.createElement('div');
+          card.className = 'product-admin-image-card';
+          var preview = document.createElement('img');
+          preview.alt = file.name;
+          preview.src = URL.createObjectURL(file);
+          preview.onload = function() { URL.revokeObjectURL(preview.src); };
+          card.appendChild(preview);
+          var label = document.createElement('div');
+          label.className = 'small text-center mt-2 text-truncate';
+          label.textContent = file.name;
+          card.appendChild(label);
+          imageUploadPreview.appendChild(card);
+        }
+      });
+    }
+    var initialProductId = document.getElementById('modalProductId').value;
+    if (initialProductId) loadProductImages(initialProductId);
 
     // 1. EDIT PRODUCT (Instant fetch & fill into modal)
     document.querySelectorAll('.btn-edit-product').forEach(function(btn) {
@@ -922,6 +1037,8 @@
 
             document.getElementById('productModalLabel').textContent = 'Chỉnh sửa sản phẩm #' + data.id;
             document.getElementById('modalProductSubmitText').textContent = 'Lưu thay đổi';
+            imageUploadPreview.replaceChildren();
+            loadProductImages(data.id);
 
             var modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('productModal'));
             modal.show();
@@ -1057,35 +1174,6 @@
       col.style.height = percent + '%';
     });
 
-    // 7. DEMO MULTI-IMAGE UPLOAD
-    var multiInput = document.getElementById('demoMultiImageInput');
-    var previewGrid = document.getElementById('demoImagePreviewGrid');
-    if (multiInput && previewGrid) {
-      multiInput.addEventListener('change', function(e) {
-        previewGrid.innerHTML = '';
-        var files = Array.from(e.target.files);
-        if (files.length > 5) {
-          alert('Chỉ được chọn tối đa 5 ảnh!');
-          multiInput.value = '';
-          return;
-        }
-        files.forEach(function(file) {
-          if (file.size > 5 * 1024 * 1024) {
-            alert('Tệp "' + file.name + '" vượt quá 5MB. Vui lòng chọn tệp nhỏ hơn.');
-            return;
-          }
-          var reader = new FileReader();
-          reader.onload = function(evt) {
-            var item = document.createElement('div');
-            item.className = 'demo-img-preview-item';
-            item.innerHTML = '<img src="' + evt.target.result + '" alt="preview">' +
-                             '<button type="button" class="demo-img-preview-remove" onclick="this.parentElement.remove()">&times;</button>';
-            previewGrid.appendChild(item);
-          };
-          reader.readAsDataURL(file);
-        });
-      });
-    }
   });
 /*]]>*/
 </script>
