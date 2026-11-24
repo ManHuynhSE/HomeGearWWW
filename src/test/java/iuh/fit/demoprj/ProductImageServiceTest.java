@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import iuh.fit.demoprj.model.entity.Category;
 import iuh.fit.demoprj.model.entity.Product;
 import iuh.fit.demoprj.model.entity.ProductImage;
+import iuh.fit.demoprj.repository.ProductImageRepository;
 import iuh.fit.demoprj.repository.ProductRepository;
 import iuh.fit.demoprj.service.ProductImageService;
 import iuh.fit.demoprj.storage.S3ImageStorage;
@@ -29,13 +30,15 @@ class ProductImageServiceTest {
     @Mock
     private ProductRepository products;
     @Mock
+    private ProductImageRepository images;
+    @Mock
     private S3ImageStorage storage;
     private ProductImageService service;
     private Product product;
 
     @BeforeEach
     void setUp() {
-        service = new ProductImageService(products, storage);
+        service = new ProductImageService(products, images, storage);
         product = new Product("Nồi chiên", BigDecimal.valueOf(100_000), 3,
                 "", new Category("Nhà bếp"));
         ReflectionTestUtils.setField(product, "id", 12L);
@@ -65,7 +68,7 @@ class ProductImageServiceTest {
         assertEquals(2, result.size());
         assertTrue(result.get(0).primary());
         assertFalse(result.get(1).primary());
-        assertEquals(result.get(0).imageUrl(), product.getImageUrl());
+        assertEquals("https://s3.test/one.webp", result.get(0).imageUrl());
         assertEquals(2, product.getGalleryImages().size());
     }
 
@@ -81,14 +84,22 @@ class ProductImageServiceTest {
         product.addGalleryImage(second);
 
         var afterSelect = service.setPrimary(12L, 2L);
-        assertEquals("https://s3.test/two.webp", product.getImageUrl());
+        assertEquals("https://s3.test/two.webp", primaryImageUrl(product));
         assertTrue(afterSelect.get(0).primary());
 
         var afterDelete = service.deleteImage(12L, 2L);
         assertEquals(1, afterDelete.size());
         assertTrue(afterDelete.get(0).primary());
-        assertEquals("https://s3.test/one.webp", product.getImageUrl());
+        assertEquals("https://s3.test/one.webp", primaryImageUrl(product));
         verify(storage).delete("products/12/two.webp");
+    }
+
+    private String primaryImageUrl(Product product) {
+        return product.getGalleryImages().stream()
+                .filter(ProductImage::isPrimary)
+                .findFirst()
+                .orElseThrow()
+                .getImageUrl();
     }
 
     private MockMultipartFile imageFile(String name) {

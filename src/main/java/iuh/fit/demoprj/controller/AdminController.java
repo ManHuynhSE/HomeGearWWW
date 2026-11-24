@@ -19,8 +19,10 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -77,7 +79,8 @@ public class AdminController {
         List<CustomerOrder> allOrders = admin.searchOrders(null, null);
         var allProducts = catalog.search(null);
         var allCustomers = admin.findCustomers();
-        model.addAttribute("products", catalog.search(productKeyword, stockFilter, null));
+        var dashboardProducts = catalog.search(productKeyword, stockFilter, null);
+        model.addAttribute("products", dashboardProducts);
         model.addAttribute("categories", catalog.getCategories());
         model.addAttribute("orders", admin.searchOrders(orderKeyword, orderStatus, orderFromDate, orderToDate));
         model.addAttribute("customers", admin.searchCustomers(customerKeyword));
@@ -98,13 +101,22 @@ public class AdminController {
         model.addAttribute("orderFromDate", orderFromDate);
         model.addAttribute("orderToDate", orderToDate);
 
+        Set<Long> productImageIds = new HashSet<>();
+        dashboardProducts.forEach(product -> productImageIds.add(product.getId()));
         LocalDate today = LocalDate.now();
         model.addAttribute("revenueChartData", admin.getDailyRevenueChart(7));
         try {
-            model.addAttribute("topSellingProducts", admin.getTopSellingProducts(today.minusDays(30), today, 5));
+            var topSellingProducts = admin.getTopSellingProducts(today.minusDays(30), today, 5);
+            model.addAttribute("topSellingProducts", topSellingProducts);
+            topSellingProducts.forEach(sale -> {
+                if (sale.product() != null && sale.product().getId() != null) {
+                    productImageIds.add(sale.product().getId());
+                }
+            });
         } catch (Exception ex) {
             model.addAttribute("topSellingProducts", List.of());
         }
+        model.addAttribute("productImages", productImages.primaryImages(productImageIds));
 
         AnalyticsRange analyticsRange = analyticsRange(days);
         List<ProductEngagement> topProducts = analytics.getTopProducts(
@@ -190,16 +202,8 @@ public class AdminController {
     public String saveProduct(@RequestParam(required = false) Long id,
                               @RequestParam String name,
                               @RequestParam BigDecimal price,
-                              @RequestParam(required = false) BigDecimal originalPrice,
-                              @RequestParam(required = false)
-                              @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime promotionStartsAt,
-                              @RequestParam(required = false)
-                              @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime promotionEndsAt,
                               @RequestParam int stock,
                               @RequestParam(defaultValue = "") String description,
-                              @RequestParam(defaultValue = "") String imageUrl,
-                              @RequestParam(defaultValue = "") String imageAttribution,
-                              @RequestParam(defaultValue = "") String imageSourceUrl,
                               @RequestParam(defaultValue = "") String specificationText,
                               @RequestParam Long categoryId,
                               @RequestParam(required = false) Boolean active,
@@ -207,9 +211,8 @@ public class AdminController {
                               Model model) {
         try {
             boolean isActive = active != null ? active : id == null || catalog.getProduct(id).isActive();
-            var savedProduct = catalog.saveProduct(id, name, price, stock, originalPrice,
-                    promotionStartsAt, promotionEndsAt, description, imageUrl,
-                    imageAttribution, imageSourceUrl, specificationText, categoryId, isActive);
+            var savedProduct = catalog.saveProduct(id, name, price, stock, description,
+                    specificationText, categoryId, isActive);
             if (images != null && images.stream().anyMatch(image -> image != null && !image.isEmpty())) {
                 try {
                     productImages.addImages(savedProduct.getId(), images);
@@ -264,7 +267,9 @@ public class AdminController {
 
     @GetMapping("/admin/orders/{id}")
     public String orderDetail(@PathVariable Long id, Model model) {
-        model.addAttribute("order", admin.getOrder(id));
+        CustomerOrder order = admin.getOrder(id);
+        model.addAttribute("order", order);
+        model.addAttribute("productImages", productImagesForOrder(order));
         model.addAttribute("orderStatuses", admin.getOrderStatuses());
         return "admin-order-detail";
     }
@@ -275,9 +280,11 @@ public class AdminController {
         try {
             admin.updateOrderStatus(id, status);
             return "redirect:/admin?success=order";
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException | IllegalStateException ex) {
             model.addAttribute("error", ex.getMessage());
-            model.addAttribute("order", admin.getOrder(id));
+            CustomerOrder order = admin.getOrder(id);
+            model.addAttribute("order", order);
+            model.addAttribute("productImages", productImagesForOrder(order));
             model.addAttribute("orderStatuses", admin.getOrderStatuses());
             return "admin-order-detail";
         }
@@ -340,16 +347,10 @@ public class AdminController {
                 product.getId(),
                 product.getName(),
                 product.getPrice(),
-                product.getOriginalPrice(),
                 product.getStock(),
                 product.isActive(),
                 product.getCategory() != null ? product.getCategory().getId() : null,
                 product.getDescription(),
-                product.getImageUrl(),
-                product.getImageAttribution(),
-                product.getImageSourceUrl(),
-                product.getPromotionStartsAt() != null ? product.getPromotionStartsAt().toString() : null,
-                product.getPromotionEndsAt() != null ? product.getPromotionEndsAt().toString() : null,
                 specText
         ));
     }
@@ -406,18 +407,24 @@ public class AdminController {
             Long id,
             String name,
             BigDecimal price,
-            BigDecimal originalPrice,
             int stock,
             boolean active,
             Long categoryId,
             String description,
-            String imageUrl,
-            String imageAttribution,
-            String imageSourceUrl,
-            String promotionStartsAt,
-            String promotionEndsAt,
             String specificationText
     ) {}
+
+    private Map<Long, ProductImageView> productImagesForOrder(CustomerOrder order) {
+        Set<Long> ids = new HashSet<>();
+        if (order != null && order.getItems() != null) {
+            order.getItems().forEach(item -> {
+                if (item.getProduct() != null && item.getProduct().getId() != null) {
+                    ids.add(item.getProduct().getId());
+                }
+            });
+        }
+        return productImages.primaryImages(ids);
+    }
 
     public record CategoryDetailDto(Long id, String name) {}
 

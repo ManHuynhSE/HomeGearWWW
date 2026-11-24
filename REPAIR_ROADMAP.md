@@ -68,7 +68,7 @@
 - [x] Lưu họ tên, số điện thoại và địa chỉ tự nhập cùng đơn; bộ chọn Tỉnh/Quận/Phường chờ nhà cung cấp dữ liệu địa chỉ.
 - [x] Hỗ trợ COD; chuyển khoản/VNPay/MoMo chưa bật vì chưa có thông tin tài khoản/tích hợp và quy trình đối soát.
 - [x] Hiển thị sản phẩm, phí ship và tổng thanh toán cuối trước khi đặt hàng.
-- [x] Tạo trang đặt hàng thành công hiển thị mã đơn và tổng tiền; email xác nhận chờ cấu hình dịch vụ email.
+- [x] Tạo trang đặt hàng thành công hiển thị mã đơn và tổng tiền; email xác nhận gửi qua Gmail SMTP (cấu hình trong .env).
 - [x] Giữ checkout yêu cầu đăng nhập; guest checkout được hoãn theo quyết định, cho tới khi có tra cứu đơn an toàn.
 - [x] Chống gửi checkout lặp bằng token duy nhất gắn với đơn và ràng buộc unique ở database.
 - [x] Hiển thị toast khi thêm/cập nhật/xóa sản phẩm khỏi giỏ.
@@ -81,7 +81,7 @@
 - [x] Bổ sung sổ địa chỉ giao hàng.
 - [x] Bổ sung timeline theo dõi trạng thái cho từng đơn.
 - [x] Cho phép hủy đơn khi còn trạng thái **Mới**, có xác nhận và kiểm tra điều kiện ở backend.
-- [ ] Bổ sung quên/đặt lại mật khẩu bằng liên kết có hạn dùng và email đã xác minh.
+- [x] Bổ sung quên/đặt lại mật khẩu bằng liên kết có hạn dùng và email đã xác minh.
 - [ ] Đánh giá đăng nhập Google; chỉ triển khai khi cấu hình OAuth và chính sách tài khoản đã rõ.
 - [ ] Bổ sung danh sách yêu thích sau khi có yêu cầu nghiệp vụ và cách lưu cho khách chưa đăng nhập.
 

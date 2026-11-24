@@ -15,7 +15,7 @@
         </div>
         <div class="d-flex gap-2">
             <a th:href="@{/admin/orders/{id}/invoice(id=${order.id})}" target="_blank" class="btn btn-outline-primary">
-                <i class="bi bi-printer me-1"></i> In hóa đơn (Demo)
+                <i class="bi bi-printer me-1"></i> In hóa đơn
             </a>
         </div>
     </div>
@@ -132,11 +132,11 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr th:each="item : ${order.items}">
+                            <tr th:each="item : ${order.items}" th:with="itemImage=${item.product != null and productImages != null ? productImages[item.product.id] : null}">
                                 <td>
-                                    <img th:if="${item.product != null and item.product.imageUrl != null and !#strings.isEmpty(item.product.imageUrl)}" 
-                                         th:src="${item.product.imageUrl}" class="rounded" width="50" height="50" style="object-fit: cover;" alt="">
-                                    <div th:unless="${item.product != null and item.product.imageUrl != null and !#strings.isEmpty(item.product.imageUrl)}" 
+                                    <img th:if="${itemImage != null and itemImage.imageUrl != null and !#strings.isEmpty(itemImage.imageUrl)}" 
+                                         th:src="${itemImage.imageUrl}" class="rounded" width="50" height="50" style="object-fit: cover;" alt="">
+                                    <div th:unless="${itemImage != null and itemImage.imageUrl != null and !#strings.isEmpty(itemImage.imageUrl)}" 
                                          class="rounded bg-light d-flex align-items-center justify-content-center text-muted" style="width: 50px; height: 50px;">
                                         <i class="bi bi-image"></i>
                                     </div>

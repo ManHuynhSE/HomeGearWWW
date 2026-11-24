@@ -17,6 +17,7 @@ import iuh.fit.demoprj.model.enums.Role;
 import iuh.fit.demoprj.repository.OrderItemRepository;
 import iuh.fit.demoprj.repository.ProductRepository;
 import iuh.fit.demoprj.repository.UserAccountRepository;
+import iuh.fit.demoprj.service.ProductImageService;
 import iuh.fit.demoprj.tracking.config.TrackingProperties;
 import iuh.fit.demoprj.tracking.model.EngagementMetric;
 import iuh.fit.demoprj.tracking.model.EventType;
@@ -56,6 +57,8 @@ class AnalyticsServiceTest {
     private OrderItemRepository orderItems;
     @Mock
     private UserAccountRepository accounts;
+    @Mock
+    private ProductImageService productImages;
 
     private TrackingProperties properties;
     private AnalyticsService analytics;
@@ -67,7 +70,8 @@ class AnalyticsServiceTest {
         properties = new TrackingProperties();
         properties.getWeight().setClick(2);
         properties.getWeight().setAddToCart(5);
-        analytics = new AnalyticsService(events, products, orderItems, accounts, properties, CLOCK);
+        analytics = new AnalyticsService(events, products, orderItems, accounts, properties, CLOCK,
+                productImages);
         alpha = product(1L, "Alpha");
         beta = product(2L, "Beta");
     }

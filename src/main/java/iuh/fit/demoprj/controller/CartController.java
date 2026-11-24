@@ -4,6 +4,7 @@ import iuh.fit.demoprj.model.entity.CustomerAddress;
 import iuh.fit.demoprj.model.entity.Product;
 import iuh.fit.demoprj.model.entity.UserAccount;
 import iuh.fit.demoprj.service.AccountService;
+import iuh.fit.demoprj.service.MailService;
 import iuh.fit.demoprj.service.CatalogService;
 import iuh.fit.demoprj.service.OrderService;
 import iuh.fit.demoprj.tracking.model.EventSource;
@@ -15,6 +16,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +43,7 @@ public class CartController {
     private final TrackingService tracking;
     private final TrackingContextFactory trackingContextFactory;
     private final AccountService accountService;
+    private final MailService mailService;
 
     @Value("${homegear.shipping.free-threshold:500000}")
     private BigDecimal freeShippingThreshold;
@@ -52,18 +56,19 @@ public class CartController {
 
     public CartController(CatalogService catalog, OrderService orders,
                           TrackingService tracking, TrackingContextFactory trackingContextFactory) {
-        this(catalog, orders, tracking, trackingContextFactory, null);
+        this(catalog, orders, tracking, trackingContextFactory, null, null);
     }
 
     @Autowired
     public CartController(CatalogService catalog, OrderService orders,
                           TrackingService tracking, TrackingContextFactory trackingContextFactory,
-                          AccountService accountService) {
+                          AccountService accountService, MailService mailService) {
         this.catalog = catalog;
         this.orders = orders;
         this.tracking = tracking;
         this.trackingContextFactory = trackingContextFactory;
         this.accountService = accountService;
+        this.mailService = mailService;
     }
 
     @SuppressWarnings("unchecked")
@@ -198,14 +203,19 @@ public class CartController {
         if (!codEnabled) {
             model.addAttribute("error", "Thanh toán đang tạm ngưng vì cửa hàng chưa bật phương thức khả dụng.");
         }
-        addCartSummary(session, model);
+        List<CartLine> lines = addCartSummary(session, model);
+        if (lines.isEmpty()) {
+            // Every item was pruned (hidden or deleted since it was added):
+            // there is nothing left to check out.
+            return "redirect:/cart";
+        }
         return "checkout";
     }
 
     public String checkout(String checkoutToken, String recipientName, String recipientPhone,
                            String shippingAddress, HttpSession session,
                            Authentication authentication, Model model) {
-        return checkout(checkoutToken, recipientName, recipientPhone, shippingAddress, false, session, authentication, model);
+        return checkout(checkoutToken, recipientName, recipientPhone, shippingAddress, false, session, authentication, model, null);
     }
 
     @PostMapping("/checkout")
@@ -214,7 +224,8 @@ public class CartController {
                            @RequestParam String recipientPhone,
                            @RequestParam String shippingAddress,
                            @RequestParam(required = false, defaultValue = "false") boolean saveAddress,
-                           HttpSession session, Authentication authentication, Model model) {
+                           HttpSession session, Authentication authentication, Model model,
+                           RedirectAttributes redirectAttributes) {
         if (authentication == null || !authentication.isAuthenticated()) return "redirect:/login";
         if (!checkoutToken.equals(session.getAttribute(CHECKOUT_TOKEN))) {
             model.addAttribute("error", "Phiên thanh toán đã hết hạn. Vui lòng kiểm tra lại giỏ hàng.");
@@ -254,6 +265,17 @@ public class CartController {
                 } catch (Exception ignored) {
                 }
             }
+            // The order is saved; a mail failure must not fail the checkout.
+            boolean emailSent = false;
+            if (mailService != null) {
+                try {
+                    emailSent = mailService.sendOrderConfirmation(order);
+                } catch (Exception ignored) {
+                }
+            }
+            if (redirectAttributes != null) {
+                redirectAttributes.addFlashAttribute("emailSent", emailSent);
+            }
             return "redirect:/checkout/success/" + order.getId();
         } catch (IllegalArgumentException ex) {
             model.addAttribute("error", ex.getMessage());
@@ -279,15 +301,34 @@ public class CartController {
         }
     }
 
-    private void addCartSummary(HttpSession session, Model model) {
+    private List<CartLine> addCartSummary(HttpSession session, Model model) {
         Map<Long, Integer> cart = cart(session);
         List<CartLine> lines = new ArrayList<>();
-        if (cart != null) {
-            cart.forEach((id, quantity) -> {
-                Product product = catalog.getProduct(id);
-                lines.add(new CartLine(product, quantity,
-                        product.getPrice().multiply(BigDecimal.valueOf(quantity))));
-            });
+        int removedCount = 0;
+        if (cart != null && !cart.isEmpty()) {
+            // Only products still on sale belong in the cart. A product that
+            // was hidden or deleted after it was added must not render as a
+            // stale line (and a deleted one must not fail the whole page by
+            // throwing here): drop it from the session cart instead.
+            Map<Long, Product> activeById = new HashMap<>();
+            for (Product product : catalog.findActiveProductsByIds(new ArrayList<>(cart.keySet()))) {
+                activeById.put(product.getId(), product);
+            }
+            Iterator<Map.Entry<Long, Integer>> it = cart.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<Long, Integer> entry = it.next();
+                Product product = activeById.get(entry.getKey());
+                if (product == null) {
+                    it.remove();
+                    removedCount++;
+                } else {
+                    lines.add(new CartLine(product, entry.getValue(),
+                            product.getPrice().multiply(BigDecimal.valueOf(entry.getValue()))));
+                }
+            }
+            if (removedCount > 0) {
+                session.setAttribute(CART, cart);
+            }
         }
         BigDecimal subtotal = lines.stream().map(CartLine::lineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -298,6 +339,11 @@ public class CartController {
         model.addAttribute("orderTotal", subtotal.add(shippingFee));
         model.addAttribute("freeShippingThreshold", freeShippingThreshold);
         model.addAttribute("codEnabled", codEnabled);
+        if (removedCount > 0) {
+            model.addAttribute("cartNotice", "Đã xóa " + removedCount
+                    + " sản phẩm khỏi giỏ hàng vì sản phẩm đã ngừng kinh doanh hoặc không còn tồn tại.");
+        }
+        return lines;
     }
 
     private BigDecimal calculateShippingFee(BigDecimal subtotal) {

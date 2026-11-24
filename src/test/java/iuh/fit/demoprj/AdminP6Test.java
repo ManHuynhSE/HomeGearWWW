@@ -58,7 +58,7 @@ class AdminP6Test {
         accountRepo = mock(UserAccountRepository.class);
         orderRepo = mock(CustomerOrderRepository.class);
         passwordEncoder = mock(PasswordEncoder.class);
-        adminService = new AdminService(accountRepo, orderRepo, orderItemRepo, passwordEncoder);
+        adminService = new AdminService(accountRepo, orderRepo, orderItemRepo, productRepo, passwordEncoder);
 
         category = new Category("Nhà bếp");
         ReflectionTestUtils.setField(category, "id", 10L);

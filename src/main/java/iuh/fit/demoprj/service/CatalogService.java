@@ -5,8 +5,6 @@ import iuh.fit.demoprj.model.enums.Role;
 import iuh.fit.demoprj.repository.*;
 
 import java.util.List;
-import java.time.LocalDateTime;
-import java.net.URI;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -132,11 +130,6 @@ public class CatalogService {
         return products.findTop6ByActiveTrueOrderByIdDesc();
     }
 
-    public List<Product> getActivePromotions(LocalDateTime now) {
-        return products.findByActiveTrueAndOriginalPriceIsNotNullAndPromotionStartsAtLessThanEqualAndPromotionEndsAtGreaterThanOrderByPromotionEndsAtAsc(
-                now, now);
-    }
-
     public Product getProduct(Long id) {
         return products.findById(id).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm."));
     }
@@ -214,32 +207,20 @@ public class CatalogService {
 
     @Transactional
     public Product saveProduct(Long id, String name, java.math.BigDecimal price, int stock,
-                               java.math.BigDecimal originalPrice, LocalDateTime promotionStartsAt,
-                               LocalDateTime promotionEndsAt, String description,
-                               String imageUrl, String imageAttribution, String imageSourceUrl,
+                               String description,
                                String specificationText, Long categoryId) {
-        return saveProduct(id, name, price, stock, originalPrice, promotionStartsAt,
-                promotionEndsAt, description, imageUrl, imageAttribution, imageSourceUrl,
-                specificationText, categoryId, true);
+        return saveProduct(id, name, price, stock, description, specificationText, categoryId, true);
     }
 
     @Transactional
     public Product saveProduct(Long id, String name, java.math.BigDecimal price, int stock,
-                               java.math.BigDecimal originalPrice, LocalDateTime promotionStartsAt,
-                               LocalDateTime promotionEndsAt, String description,
-                               String imageUrl, String imageAttribution, String imageSourceUrl,
+                               String description,
                                String specificationText, Long categoryId, boolean active) {
         String normalizedName = name == null ? "" : name.trim();
         if (normalizedName.isBlank() || price == null || price.signum() <= 0 || stock < 0) {
             throw new IllegalArgumentException("Tên bắt buộc; giá phải lớn hơn 0; tồn kho không được âm.");
         }
         List<ProductSpecification> specifications = parseSpecifications(specificationText);
-        if (originalPrice == null && (promotionStartsAt != null || promotionEndsAt != null)
-                || originalPrice != null && (originalPrice.compareTo(price) <= 0
-                || promotionStartsAt == null || promotionEndsAt == null
-                || !promotionEndsAt.isAfter(promotionStartsAt))) {
-            throw new IllegalArgumentException("Khuyến mãi cần giá gốc lớn hơn giá bán và thời gian bắt đầu/kết thúc hợp lệ.");
-        }
         Category category = getCategory(categoryId);
         boolean duplicate = id == null
                 ? products.existsByNameIgnoreCaseAndCategoryId(normalizedName, categoryId)
@@ -251,21 +232,9 @@ public class CatalogService {
                 : getProduct(id);
         product.setName(normalizedName);
         product.setPrice(price);
-        product.setOriginalPrice(originalPrice);
-        product.setPromotionStartsAt(promotionStartsAt);
-        product.setPromotionEndsAt(promotionEndsAt);
         product.setStock(stock);
         product.setActive(active);
         product.setDescription(description == null ? "" : description.trim());
-        product.setImageUrl(normalizeImageUrl(imageUrl));
-        String normalizedAttribution = imageAttribution == null || imageAttribution.isBlank()
-                ? null : imageAttribution.trim();
-        String normalizedImageSourceUrl = normalizeImageUrl(imageSourceUrl);
-        if (normalizedAttribution != null && normalizedImageSourceUrl == null) {
-            throw new IllegalArgumentException("Nguồn ghi công ảnh cần có URL nguồn.");
-        }
-        product.setImageAttribution(normalizedAttribution);
-        product.setImageSourceUrl(normalizedImageSourceUrl);
         product.setSpecifications(specifications);
         product.setCategory(category);
         Product saved = products.save(product);
@@ -311,21 +280,6 @@ public class CatalogService {
                     key, label, value, unit.isBlank() ? null : unit, specifications.size()));
         }
         return specifications;
-    }
-
-    private String normalizeImageUrl(String imageUrl) {
-        if (imageUrl == null || imageUrl.isBlank()) return null;
-        String normalized = imageUrl.trim();
-        if (normalized.startsWith("/") && !normalized.startsWith("//")) return normalized;
-        try {
-            URI uri = URI.create(normalized);
-            if (uri.isAbsolute() && "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null) {
-                return normalized;
-            }
-        } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("Ảnh sản phẩm phải là đường dẫn nội bộ hoặc URL HTTPS hợp lệ.");
-        }
-        throw new IllegalArgumentException("Ảnh sản phẩm phải là đường dẫn nội bộ hoặc URL HTTPS hợp lệ.");
     }
 
     public record CategoryProductCount(String categoryName, long productCount) {

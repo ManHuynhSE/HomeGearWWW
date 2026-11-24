@@ -1,6 +1,7 @@
 package iuh.fit.demoprj;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -16,6 +17,8 @@ import iuh.fit.demoprj.model.entity.Product;
 import iuh.fit.demoprj.service.CatalogService;
 import iuh.fit.demoprj.service.OrderService;
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
@@ -76,7 +79,7 @@ class CartControllerTest {
         TrackingContextFactory contextFactory = mock(TrackingContextFactory.class);
         Product product = productWithId(25L, 10);
         ReflectionTestUtils.setField(product, "price", BigDecimal.valueOf(200_000));
-        when(catalog.getProduct(25L)).thenReturn(product);
+        when(catalog.findActiveProductsByIds(List.of(25L))).thenReturn(List.of(product));
         CartController controller = new CartController(catalog, mock(OrderService.class), tracking, contextFactory);
         ReflectionTestUtils.setField(controller, "freeShippingThreshold", BigDecimal.valueOf(500_000));
         ReflectionTestUtils.setField(controller, "shippingFlatFee", BigDecimal.valueOf(30_000));
@@ -94,6 +97,45 @@ class CartControllerTest {
         assertEquals("checkout", controller.checkoutPage(session, model));
         assertEquals(BigDecimal.ZERO, model.getAttribute("shippingFee"));
         assertEquals(BigDecimal.valueOf(600_000), model.getAttribute("orderTotal"));
+    }
+
+    @Test
+    void viewPrunesHiddenAndDeletedProductsInsteadOfFailing() {
+        CatalogService catalog = mock(CatalogService.class);
+        Product active = productWithId(25L, 10);
+        when(catalog.findActiveProductsByIds(List.of(25L, 26L, 27L))).thenReturn(List.of(active));
+        CartController controller = new CartController(catalog, mock(OrderService.class),
+                mock(TrackingService.class), mock(TrackingContextFactory.class));
+        ReflectionTestUtils.setField(controller, "freeShippingThreshold", BigDecimal.valueOf(500_000));
+        ReflectionTestUtils.setField(controller, "shippingFlatFee", BigDecimal.valueOf(30_000));
+        MockHttpSession session = new MockHttpSession();
+        Map<Long, Integer> cart = new LinkedHashMap<>();
+        cart.put(25L, 1);
+        cart.put(26L, 2); // hidden since it was added
+        cart.put(27L, 1); // deleted since it was added
+        session.setAttribute("cart", cart);
+        ExtendedModelMap model = new ExtendedModelMap();
+
+        assertEquals("cart", controller.view(session, model));
+
+        assertEquals(1, ((List<?>) model.getAttribute("cartLines")).size());
+        assertEquals(Map.of(25L, 1), session.getAttribute("cart"));
+        assertNotNull(model.getAttribute("cartNotice"));
+    }
+
+    @Test
+    void checkoutPageRedirectsToCartWhenAllLinesWerePruned() {
+        CatalogService catalog = mock(CatalogService.class);
+        when(catalog.findActiveProductsByIds(List.of(26L))).thenReturn(List.of());
+        CartController controller = new CartController(catalog, mock(OrderService.class),
+                mock(TrackingService.class), mock(TrackingContextFactory.class));
+        ReflectionTestUtils.setField(controller, "freeShippingThreshold", BigDecimal.valueOf(500_000));
+        ReflectionTestUtils.setField(controller, "shippingFlatFee", BigDecimal.valueOf(30_000));
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("cart", new LinkedHashMap<>(Map.of(26L, 1)));
+
+        assertEquals("redirect:/cart", controller.checkoutPage(session, new ExtendedModelMap()));
+        assertEquals(Map.of(), session.getAttribute("cart"));
     }
 
     private Product productWithId(Long id, int stock) {

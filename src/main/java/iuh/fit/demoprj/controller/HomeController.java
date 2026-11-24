@@ -1,6 +1,7 @@
 package iuh.fit.demoprj.controller;
 
 import iuh.fit.demoprj.service.CatalogService;
+import iuh.fit.demoprj.service.ProductImageService;
 import iuh.fit.demoprj.model.entity.Product;
 import iuh.fit.demoprj.model.entity.ProductImage;
 import iuh.fit.demoprj.repository.OrderItemRepository;
@@ -11,8 +12,7 @@ import iuh.fit.demoprj.tracking.service.TrackingContextFactory;
 import iuh.fit.demoprj.tracking.service.TrackingService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.IntStream;
 import org.springframework.data.domain.Page;
@@ -31,27 +31,28 @@ import java.util.List;
 public class HomeController {
     private final CatalogService catalog;
     private final OrderItemRepository orderItems;
+    private final ProductImageService productImages;
     private final TrackingService tracking;
     private final TrackingContextFactory trackingContextFactory;
 
     public HomeController(CatalogService catalog, OrderItemRepository orderItems,
+                          ProductImageService productImages,
                           TrackingService tracking, TrackingContextFactory trackingContextFactory) {
         this.catalog = catalog;
         this.orderItems = orderItems;
+        this.productImages = productImages;
         this.tracking = tracking;
         this.trackingContextFactory = trackingContextFactory;
     }
 
     @GetMapping("/")
     public String home(Model model) {
-        List<Product> promotions = catalog.getActivePromotions(LocalDateTime.now());
         List<Product> arrivals = catalog.getNewArrivals();
-        model.addAttribute("activePromotionIds", promotions.stream().map(Product::getId).toList());
         model.addAttribute("newArrivalIds", arrivals.stream().map(Product::getId).toList());
-        model.addAttribute("promotionProducts", promotions);
-        model.addAttribute("flashSaleProduct", promotions.isEmpty() ? null : promotions.get(0));
-        model.addAttribute("bestSellingProducts", orderItems.findBestSellingProducts(PageRequest.of(0, 6)));
+        List<Product> bestSellingProducts = orderItems.findBestSellingProducts(PageRequest.of(0, 6));
+        model.addAttribute("bestSellingProducts", bestSellingProducts);
         model.addAttribute("newArrivals", arrivals);
+        addProductImages(model, bestSellingProducts, arrivals);
         return "home";
     }
 
@@ -85,6 +86,7 @@ public class HomeController {
         List<Product> arrivals = catalog.getNewArrivals();
         model.addAttribute("catalogPage", catalogPage);
         model.addAttribute("products", catalogPage.getContent());
+        addProductImages(model, catalogPage.getContent());
         model.addAttribute("pageNumbers", pageNumbers(catalogPage));
         model.addAttribute("keyword", keyword == null ? "" : keyword.trim());
         model.addAttribute("categoryId", categoryId);
@@ -95,9 +97,6 @@ public class HomeController {
         model.addAttribute("page", pageIndex);
         model.addAttribute("newArrivalIds", arrivals.stream().map(Product::getId).toList());
         if (categoryId != null) model.addAttribute("selectedCategory", catalog.getCategory(categoryId));
-        LocalDateTime now = LocalDateTime.now();
-        List<Product> promotions = catalog.getActivePromotions(now);
-        model.addAttribute("activePromotionIds", promotions.stream().map(Product::getId).toList());
         return "products";
     }
 
@@ -144,38 +143,19 @@ public class HomeController {
         TrackingContext trackingContext = trackingContextFactory.create(
                 authentication, request.getSession().getId(), request.getHeader("User-Agent"));
         tracking.record(product.getId(), EventType.PRODUCT_VIEW, EventSource.DETAIL, trackingContext);
-        LocalDateTime now = LocalDateTime.now();
         model.addAttribute("product", product);
-        model.addAttribute("promotionActive", product.getOriginalPrice() != null
-                && product.getPromotionStartsAt() != null
-                && !product.getPromotionStartsAt().isAfter(now)
-                && product.getPromotionEndsAt() != null
-                && product.getPromotionEndsAt().isAfter(now));
-        List<ProductGalleryItem> galleryImages = new ArrayList<>();
-        if (!product.getGalleryImages().isEmpty()) {
-            boolean legacyImageAlreadyListed = product.getGalleryImages().stream()
-                    .anyMatch(image -> java.util.Objects.equals(image.getImageUrl(), product.getImageUrl()));
-            if (product.getImageUrl() != null && !product.getImageUrl().isBlank()
-                    && !legacyImageAlreadyListed) {
-                galleryImages.add(new ProductGalleryItem(
-                        product.getImageUrl(), product.getImageAttribution(), product.getImageSourceUrl()));
-            }
-            product.getGalleryImages().stream()
-                    .sorted(java.util.Comparator.comparing(ProductImage::isPrimary).reversed()
-                            .thenComparingInt(ProductImage::getDisplayOrder))
-                    .forEach(image -> galleryImages.add(new ProductGalleryItem(
-                            image.getImageUrl(), image.getImageAttribution(), image.getImageSourceUrl())));
-        } else if (product.getImageUrl() != null && !product.getImageUrl().isBlank()) {
-            galleryImages.add(new ProductGalleryItem(
-                    product.getImageUrl(), product.getImageAttribution(), product.getImageSourceUrl()));
-        }
+        List<ProductGalleryItem> galleryImages = product.getGalleryImages().stream()
+                .sorted(java.util.Comparator.comparing(ProductImage::isPrimary).reversed()
+                        .thenComparingInt(ProductImage::getDisplayOrder))
+                .map(image -> new ProductGalleryItem(
+                        image.getImageUrl(), image.getImageAttribution(), image.getImageSourceUrl()))
+                .toList();
         model.addAttribute("galleryImages", galleryImages);
         List<Product> relatedProducts = catalog.getRelatedProducts(product);
+        addProductImages(model, relatedProducts);
         List<Product> arrivals = catalog.getNewArrivals();
-        List<Product> promotions = catalog.getActivePromotions(now);
         model.addAttribute("relatedProducts", relatedProducts);
         model.addAttribute("newArrivalIds", arrivals.stream().map(Product::getId).toList());
-        model.addAttribute("activePromotionIds", promotions.stream().map(Product::getId).toList());
         model.addAttribute("pageTitle", product.getName() + " | HomeGear");
         String pageDescription = product.getDescription() == null ? "" : product.getDescription().trim();
         model.addAttribute("pageDescription", pageDescription.length() > 160
@@ -194,6 +174,21 @@ public class HomeController {
     }
 
     public record ProductGalleryItem(String url, String attribution, String sourceUrl) {
+    }
+
+    private void addProductImages(Model model, List<Product>... productLists) {
+        Set<Long> ids = new HashSet<>();
+        for (List<Product> list : productLists) {
+            if (list == null) {
+                continue;
+            }
+            for (Product product : list) {
+                if (product != null && product.getId() != null) {
+                    ids.add(product.getId());
+                }
+            }
+        }
+        model.addAttribute("productImages", productImages.primaryImages(ids));
     }
 
     private List<Integer> pageNumbers(Page<?> page) {

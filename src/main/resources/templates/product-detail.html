@@ -57,8 +57,6 @@
 
       <div class="product-detail-prices mb-3">
         <span class="price fs-2" th:text="${#numbers.formatDecimal(product.price, 0, 'POINT', 0, 'POINT')} + ' ₫'"></span>
-        <del th:if="${promotionActive}" class="text-secondary" th:text="${#numbers.formatDecimal(product.originalPrice, 0, 'POINT', 0, 'POINT')} + ' ₫'"></del>
-        <span th:if="${promotionActive}" class="product-promo-badge position-static" th:text="${'-' + product.discountPercent + '%'}"></span>
       </div>
 
       <p class="product-detail-stock mb-4" th:classappend="${product.stock > 0 ? ' in-stock' : ' out-of-stock'}">
@@ -166,7 +164,7 @@
   "name": [[${product.name}]],
   "description": [[${product.description}]],
   "sku": [[${product.sku}]],
-  "image": [[${product.imageUrl}]],
+  "image": [[${!#lists.isEmpty(galleryImages) ? galleryImages[0].url : null}]],
   "url": [[${canonicalUrl}]],
   "offers": {
     "@type": "Offer",

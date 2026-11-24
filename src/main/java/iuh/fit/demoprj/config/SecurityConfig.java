@@ -33,13 +33,23 @@ public class SecurityConfig {
                                              AuthenticationSuccessHandler authenticationSuccessHandler) throws Exception {
         http.userDetailsService(userDetailsService)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/products", "/products/**", "/register",
-                                "/css/**", "/error", "/api/chat/**", "/api/track").permitAll()
+                        // Public pages/APIs (guest): storefront, product detail
+                        // (including the SEO /san-pham/** URLs), guest cart and
+                        // static assets. Everything else is listed explicitly
+                        // below; there is deliberately no permitAll() fallback.
+                        .requestMatchers("/", "/products", "/products/**", "/san-pham/**",
+                                "/login", "/register", "/forgot-password", "/forgot-password/**",
+                                "/reset-password", "/reset-password/**",
+                                "/cart", "/cart/**",
+                                "/css/**", "/js/**", "/images/**", "/favicon.ico",
+                                "/error", "/api/chat/**", "/api/track").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/checkout", "/checkout/**", "/orders", "/orders/**", "/account", "/account/**")
                         .hasAnyRole("CUSTOMER", "ADMIN")
-                        .anyRequest().permitAll())
+                        // Secure default: any endpoint not listed above requires
+                        // a logged-in user instead of being public by accident.
+                        .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")
                         .successHandler(authenticationSuccessHandler)

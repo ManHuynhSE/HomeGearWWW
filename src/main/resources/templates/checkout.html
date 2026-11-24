@@ -13,6 +13,7 @@
   </nav>
   <div class="mb-4"><p class="store-eyebrow mb-1">HOÀN TẤT ĐƠN HÀNG</p><h1 class="fw-bold">Thông tin giao hàng</h1></div>
   <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+  <div th:if="${cartNotice}" class="alert alert-warning" role="alert" th:text="${cartNotice}"></div>
   <div class="row g-4 align-items-start">
     <section class="col-lg-7">
       <form class="card border-0 shadow-sm rounded-4 p-4 p-md-5" method="post" action="/checkout">

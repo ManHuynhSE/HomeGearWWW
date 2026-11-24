@@ -13,7 +13,8 @@
     <div class="checkout-success-total">Tổng thanh toán
       <strong class="price" th:text="${#numbers.formatDecimal(order.total, 0, 'POINT', 0, 'POINT')} + ' ₫'"></strong>
     </div>
-    <p class="small text-secondary mt-3">Đơn hàng được lưu trong tài khoản của bạn. Email xác nhận chưa được gửi vì hệ thống email chưa cấu hình.</p>
+    <p class="small text-secondary mt-3" th:if="${emailSent}">Email xác nhận đã được gửi đến <strong th:text="${order.customer.email}"></strong>.</p>
+    <p class="small text-secondary mt-3" th:if="${emailSent == false}">Không gửi được email xác nhận. Đơn hàng vẫn được lưu trong tài khoản của bạn.</p>
     <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
       <a class="btn btn-primary" href="/orders">Xem đơn hàng</a>
       <a class="btn btn-outline-primary" href="/products">Tiếp tục mua sắm</a>

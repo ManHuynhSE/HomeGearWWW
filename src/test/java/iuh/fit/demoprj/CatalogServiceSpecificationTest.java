@@ -53,8 +53,7 @@ class CatalogServiceSpecificationTest {
             org.springframework.test.util.ReflectionTestUtils.setField(saved, "id", 1L);
             return saved;
         });
-        catalog.saveProduct(null, "Nồi cơm", new BigDecimal("1000"), 5,
-                null, null, null, "", null, null, null,
+        catalog.saveProduct(null, "Nồi cơm", new BigDecimal("1000"), 5, "",
                 "Dung tích | 1.8 | L\nKiểu nấu | Cơ bản |", 1L);
 
         ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
@@ -74,7 +73,6 @@ class CatalogServiceSpecificationTest {
     }
 
     private void saveWithSpecifications(String specificationText) {
-        catalog.saveProduct(null, "Nồi cơm", new BigDecimal("1000"), 5,
-                null, null, null, "", null, null, null, specificationText, 1L);
+        catalog.saveProduct(null, "Nồi cơm", new BigDecimal("1000"), 5, "", specificationText, 1L);
     }
 }

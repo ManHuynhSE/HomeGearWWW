@@ -94,18 +94,18 @@ IAM policy gắn vào role/user của ứng dụng:
 
 Sau khi ứng dụng khởi động, mở <http://localhost:8080>.
 
-Khi database chưa có tài khoản, ứng dụng tạo tài khoản quản trị demo:
+Khi database chưa có tài khoản, ứng dụng chỉ tạo tài khoản quản trị nếu bạn cấu hình sẵn trong `.env`:
 
 ```text
-Email: admin@demoprj.local
-Mật khẩu: Admin@123
+ADMIN_SEED_EMAIL=admin@example.com
+ADMIN_SEED_PASSWORD=<mật khẩu mạnh, tối thiểu 12 ký tự>
 ```
 
-Đây là thông tin demo; hãy đổi mật khẩu trước khi sử dụng môi trường thật.
+Nếu để trống cả hai, ứng dụng không tạo tài khoản admin nào. Hãy dùng cách này cho lần thiết lập đầu tiên, đổi mật khẩu sau khi đăng nhập lần đầu, rồi xóa hai dòng trên khỏi `.env`.
 
 ## 4. Dữ liệu mẫu
 
-Nếu bảng tài khoản chưa có dữ liệu, ứng dụng tạo tài khoản Admin demo. Nếu bảng danh mục trống, ứng dụng tạo hai danh mục và sản phẩm mẫu. Có thể nạp thêm catalog bằng `src/main/resources/db/seed-homegear.sql` sau lần chạy đầu tiên, khi các bảng đã được tạo.
+Nếu bảng tài khoản chưa có dữ liệu và bạn đã cấu hình `ADMIN_SEED_EMAIL`/`ADMIN_SEED_PASSWORD`, ứng dụng tạo tài khoản Admin từ cấu hình đó (không cấu hình thì không tạo tài khoản admin nào). Nếu bảng danh mục trống, ứng dụng tạo hai danh mục và sản phẩm mẫu. Có thể nạp thêm catalog bằng `src/main/resources/db/seed-homegear.sql` sau lần chạy đầu tiên, khi các bảng đã được tạo.
 
 Nếu chạy profile `dev` và đã có vector dữ liệu trước khi nạp catalog mẫu, gọi endpoint quản trị `POST /admin/ai/reindex` sau khi seed để cập nhật chỉ mục. Nếu chưa có vector dữ liệu, ứng dụng tự chạy ETL khi khởi động.
 

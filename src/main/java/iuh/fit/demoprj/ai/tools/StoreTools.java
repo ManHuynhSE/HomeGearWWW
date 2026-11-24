@@ -196,7 +196,7 @@ public class StoreTools {
                         specification.getLabel(), specification.getValue(), specification.getUnit()))
                 .toList();
         return new ProductDetail(product.getId(), product.getName(), description, product.getPrice(),
-                product.getOriginalPrice(), product.getStock(), product.getCategory().getName(),
+                product.getStock(), product.getCategory().getName(),
                 product.getCanonicalPath(), specifications);
     }
 
@@ -220,7 +220,7 @@ public class StoreTools {
     }
 
     public record ProductDetail(Long id, String name, String description, BigDecimal price,
-                                BigDecimal originalPrice, int stock, String category,
+                                int stock, String category,
                                 String productPath, List<Specification> specifications) {
     }
 

@@ -5,6 +5,7 @@ import iuh.fit.demoprj.model.enums.Role;
 import iuh.fit.demoprj.repository.OrderItemRepository;
 import iuh.fit.demoprj.repository.ProductRepository;
 import iuh.fit.demoprj.repository.UserAccountRepository;
+import iuh.fit.demoprj.service.ProductImageService;
 import iuh.fit.demoprj.tracking.config.TrackingProperties;
 import iuh.fit.demoprj.tracking.model.EngagementMetric;
 import iuh.fit.demoprj.tracking.model.EventType;
@@ -40,16 +41,19 @@ public class AnalyticsService {
     private final UserAccountRepository accounts;
     private final TrackingProperties properties;
     private final Clock clock;
+    private final ProductImageService productImages;
 
     public AnalyticsService(ProductEventRepository events, ProductRepository products,
                             OrderItemRepository orderItems, UserAccountRepository accounts,
-                            TrackingProperties properties, Clock trackingClock) {
+                            TrackingProperties properties, Clock trackingClock,
+                            ProductImageService productImages) {
         this.events = events;
         this.products = products;
         this.orderItems = orderItems;
         this.accounts = accounts;
         this.properties = properties;
         this.clock = trackingClock;
+        this.productImages = productImages;
     }
 
     public List<ProductEngagement> getTopProducts(
@@ -80,8 +84,10 @@ public class AnalyticsService {
         }
         Map<Long, EventCounts> eventCounts = readEventCounts(from, to);
         Map<Long, Long> purchases = readPurchases(from, to);
+        Map<Long, ProductImageService.ProductImageView> images =
+                productImages.primaryImages(List.of(productId));
         return java.util.Optional.of(toEngagement(product, eventCounts.get(productId),
-                purchases.getOrDefault(productId, 0L)));
+                purchases.getOrDefault(productId, 0L), primaryImageUrl(images, productId)));
     }
 
     public List<ProductEngagement> getProductEngagement(
@@ -97,9 +103,12 @@ public class AnalyticsService {
         }
         Map<Long, EventCounts> eventCounts = readEventCounts(from, to);
         Map<Long, Long> purchases = readPurchases(from, to);
+        Map<Long, ProductImageService.ProductImageView> images = productImages.primaryImages(
+                matches.stream().map(Product::getId).toList());
         return matches.stream()
                 .map(product -> toEngagement(product, eventCounts.get(product.getId()),
-                        purchases.getOrDefault(product.getId(), 0L)))
+                        purchases.getOrDefault(product.getId(), 0L),
+                        primaryImageUrl(images, product.getId())))
                 .sorted(comparatorFor(EngagementMetric.SCORE))
                 .toList();
     }
@@ -191,9 +200,12 @@ public class AnalyticsService {
         Map<Long, Long> purchases = readPurchases(from, to);
         List<Product> existingProducts = new ArrayList<>();
         products.findAllById(eventCounts.keySet()).forEach(existingProducts::add);
+        Map<Long, ProductImageService.ProductImageView> images = productImages.primaryImages(
+                existingProducts.stream().map(Product::getId).toList());
         return existingProducts.stream()
                 .map(product -> toEngagement(product, eventCounts.get(product.getId()),
-                        purchases.getOrDefault(product.getId(), 0L)))
+                        purchases.getOrDefault(product.getId(), 0L),
+                        primaryImageUrl(images, product.getId())))
                 .toList();
     }
 
@@ -218,7 +230,13 @@ public class AnalyticsService {
         return purchases;
     }
 
-    private ProductEngagement toEngagement(Product product, EventCounts counts, long purchasedQuantity) {
+    private String primaryImageUrl(Map<Long, ProductImageService.ProductImageView> images, Long productId) {
+        ProductImageService.ProductImageView image = images == null ? null : images.get(productId);
+        return image == null ? null : image.imageUrl();
+    }
+
+    private ProductEngagement toEngagement(Product product, EventCounts counts, long purchasedQuantity,
+                                           String imageUrl) {
         EventCounts safeCounts = counts == null ? new EventCounts() : counts;
         long score = Math.addExact(
                 Math.multiplyExact(safeCounts.clicks, properties.getWeight().getClick()),
@@ -226,7 +244,7 @@ public class AnalyticsService {
         BigDecimal conversionRate = safeCounts.views == 0 ? null
                 : BigDecimal.valueOf(purchasedQuantity).multiply(BigDecimal.valueOf(100))
                         .divide(BigDecimal.valueOf(safeCounts.views), 2, RoundingMode.HALF_UP);
-        return new ProductEngagement(product.getId(), product.getName(), product.getImageUrl(),
+        return new ProductEngagement(product.getId(), product.getName(), imageUrl,
                 safeCounts.views, safeCounts.clicks, safeCounts.addToCart, score,
                 purchasedQuantity, conversionRate);
     }

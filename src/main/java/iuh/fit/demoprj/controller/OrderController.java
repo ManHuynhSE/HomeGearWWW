@@ -2,6 +2,9 @@ package iuh.fit.demoprj.controller;
 
 import iuh.fit.demoprj.model.entity.CustomerOrder;
 import iuh.fit.demoprj.service.OrderService;
+import iuh.fit.demoprj.service.ProductImageService;
+import java.util.HashSet;
+import java.util.Set;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,9 +16,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class OrderController {
     private final OrderService orders;
+    private final ProductImageService productImages;
 
-    public OrderController(OrderService orders) {
+    public OrderController(OrderService orders, ProductImageService productImages) {
         this.orders = orders;
+        this.productImages = productImages;
     }
 
     @GetMapping("/orders")
@@ -29,6 +34,13 @@ public class OrderController {
         try {
             CustomerOrder order = orders.findOrderForCustomer(id, authentication.getName());
             model.addAttribute("order", order);
+            Set<Long> ids = new HashSet<>();
+            order.getItems().forEach(item -> {
+                if (item.getProduct() != null && item.getProduct().getId() != null) {
+                    ids.add(item.getProduct().getId());
+                }
+            });
+            model.addAttribute("productImages", productImages.primaryImages(ids));
             return "order-detail";
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());

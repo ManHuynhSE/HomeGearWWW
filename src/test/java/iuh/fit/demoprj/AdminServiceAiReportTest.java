@@ -13,6 +13,7 @@ import iuh.fit.demoprj.model.entity.UserAccount;
 import iuh.fit.demoprj.model.enums.Role;
 import iuh.fit.demoprj.repository.CustomerOrderRepository;
 import iuh.fit.demoprj.repository.OrderItemRepository;
+import iuh.fit.demoprj.repository.ProductRepository;
 import iuh.fit.demoprj.repository.UserAccountRepository;
 import iuh.fit.demoprj.service.AdminService;
 import java.math.BigDecimal;
@@ -29,6 +30,7 @@ class AdminServiceAiReportTest {
     private UserAccountRepository accounts;
     private CustomerOrderRepository orders;
     private OrderItemRepository orderItems;
+    private ProductRepository products;
     private AdminService admin;
 
     @BeforeEach
@@ -36,7 +38,8 @@ class AdminServiceAiReportTest {
         accounts = mock(UserAccountRepository.class);
         orders = mock(CustomerOrderRepository.class);
         orderItems = mock(OrderItemRepository.class);
-        admin = new AdminService(accounts, orders, orderItems, mock(PasswordEncoder.class));
+        products = mock(ProductRepository.class);
+        admin = new AdminService(accounts, orders, orderItems, products, mock(PasswordEncoder.class));
     }
 
     @Test

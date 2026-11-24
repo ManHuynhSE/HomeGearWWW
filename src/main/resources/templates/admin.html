@@ -15,9 +15,6 @@
       <a href="#products"><i class="bi bi-box-seam"></i><span>Sản phẩm</span></a>
       <a href="#categories"><i class="bi bi-tags"></i><span>Danh mục</span></a>
       <a href="#customers"><i class="bi bi-people"></i><span>Khách hàng</span></a>
-      <a href="#coupons"><i class="bi bi-ticket-perforated"></i><span>Mã giảm giá (Demo)</span></a>
-      <a href="#banners"><i class="bi bi-images"></i><span>Banner (Demo)</span></a>
-      <a href="#activity"><i class="bi bi-clock-history"></i><span>Nhật ký (Demo)</span></a>
     </nav>
     <div class="admin-sidebar-bottom">
       <div class="admin-account"><span class="admin-avatar"><i class="bi bi-person-fill"></i></span><span><strong>Quản trị viên</strong><small>ADMIN</small></span></div>
@@ -132,12 +129,12 @@
                 </tr>
               </thead>
               <tbody>
-                <tr th:each="sale : ${topSellingProducts}">
+                <tr th:each="sale : ${topSellingProducts}" th:with="saleImage=${productImages != null and sale.product != null ? productImages[sale.product.id] : null}">
                   <td>
                     <div class="d-flex align-items-center gap-2">
-                      <img th:if="${sale.product.imageUrl != null and !#strings.isEmpty(sale.product.imageUrl)}"
-                           th:src="${sale.product.imageUrl}" class="rounded" width="34" height="34" style="object-fit:cover;" alt="">
-                      <span th:unless="${sale.product.imageUrl != null and !#strings.isEmpty(sale.product.imageUrl)}"
+                      <img th:if="${saleImage != null and saleImage.imageUrl != null and !#strings.isEmpty(saleImage.imageUrl)}"
+                           th:src="${saleImage.imageUrl}" class="rounded" width="34" height="34" style="object-fit:cover;" alt="">
+                      <span th:unless="${saleImage != null and saleImage.imageUrl != null and !#strings.isEmpty(saleImage.imageUrl)}"
                             class="badge bg-light text-muted p-2 rounded"><i class="bi bi-box-seam"></i></span>
                       <div>
                         <strong class="d-block small" th:text="${sale.product.name}"></strong>
@@ -344,7 +341,7 @@
                   <span class="admin-status-badge" th:classappend="${order.status == 'COMPLETED' ? ' status-done' : (order.status == 'CANCELLED' ? ' status-cancelled' : ' status-open')}" th:text="${orderStatusLabels[order.status] ?: order.status}"></span>
                 </td>
                 <td class="text-end">
-                  <a class="btn btn-sm btn-outline-primary me-1" th:href="@{/admin/orders/{id}/invoice(id=${order.id})}" target="_blank" title="In hóa đơn (Demo)">
+                  <a class="btn btn-sm btn-outline-primary me-1" th:href="@{/admin/orders/{id}/invoice(id=${order.id})}" target="_blank" title="In hóa đơn">
                     <i class="bi bi-printer"></i>
                   </a>
                   <a class="admin-icon-btn" th:href="@{/admin/orders/{id}(id=${order.id})}" title="Xem chi tiết">
@@ -431,14 +428,14 @@
                 </tr>
               </thead>
               <tbody>
-                <tr th:each="product : ${products}">
+                <tr th:each="product : ${products}" th:with="rowImage=${productImages != null ? productImages[product.id] : null}">
                   <td>
                     <input type="checkbox" name="selectedProductIds" th:value="${product.id}" class="form-check-input product-cb">
                   </td>
                   <td>
-                    <img th:if="${product.imageUrl != null and !#strings.isEmpty(product.imageUrl)}"
-                         th:src="${product.imageUrl}" class="rounded" width="36" height="36" style="object-fit:cover;" alt="">
-                    <span th:unless="${product.imageUrl != null and !#strings.isEmpty(product.imageUrl)}"
+                    <img th:if="${rowImage != null and rowImage.imageUrl != null and !#strings.isEmpty(rowImage.imageUrl)}"
+                         th:src="${rowImage.imageUrl}" class="rounded" width="36" height="36" style="object-fit:cover;" alt="">
+                    <span th:unless="${rowImage != null and rowImage.imageUrl != null and !#strings.isEmpty(rowImage.imageUrl)}"
                           class="badge bg-light text-muted p-2 rounded"><i class="bi bi-image"></i></span>
                   </td>
                   <td>
@@ -448,7 +445,6 @@
                   <td th:text="${product.category.name}"></td>
                   <td>
                     <span class="price fw-semibold" th:text="${#numbers.formatDecimal(product.price, 0, 'POINT', 0, 'POINT')} + ' ₫'"></span>
-                    <small th:if="${product.originalPrice != null}" class="text-decoration-line-through text-muted d-block small" th:text="${#numbers.formatDecimal(product.originalPrice, 0, 'POINT', 0, 'POINT')} + ' ₫'"></small>
                   </td>
                   <td>
                     <span class="admin-stock-badge" th:classappend="${product.stock <= 0 ? ' stock-low' : (product.stock <= 5 ? ' stock-low' : ' stock-ok')}" 
@@ -554,149 +550,6 @@
         </article>
       </section>
 
-      <!-- Demo Feature Panels: Coupons, Banners, Activity -->
-      <section class="admin-overview-grid admin-section" id="coupons">
-        <article class="admin-panel">
-          <div class="admin-panel-heading">
-            <div>
-              <h2>Mã giảm giá & Khuyến mãi <span class="badge bg-secondary-subtle text-secondary fs-6">Demo</span></h2>
-              <p>Quản lý các chương trình khuyến mãi coupon cho chiến dịch marketing.</p>
-            </div>
-            <button type="button" class="btn btn-outline-primary btn-sm" onclick="alert('Tính năng quản lý Mã giảm giá đang trong chế độ Demo giao diện.')">
-              <i class="bi bi-plus-lg me-1"></i> Tạo mã mới
-            </button>
-          </div>
-          <div class="table-responsive admin-table-wrap">
-            <table class="table admin-table align-middle mb-0">
-              <thead>
-                <tr>
-                  <th>Mã</th>
-                  <th>Loại giảm giá</th>
-                  <th>Đơn tối thiểu</th>
-                  <th>Hạn dùng</th>
-                  <th>Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><span class="badge bg-primary fs-6 font-monospace">HOMEGEAR10</span></td>
-                  <td>Giảm 10% (Tối đa 100k)</td>
-                  <td>500.000 ₫</td>
-                  <td>31/12/2026</td>
-                  <td><span class="badge bg-success">Đang kích hoạt</span></td>
-                </tr>
-                <tr>
-                  <td><span class="badge bg-primary fs-6 font-monospace">FREESHIP</span></td>
-                  <td>Miễn phí vận chuyển</td>
-                  <td>300.000 ₫</td>
-                  <td>31/12/2026</td>
-                  <td><span class="badge bg-success">Đang kích hoạt</span></td>
-                </tr>
-                <tr>
-                  <td><span class="badge bg-secondary fs-6 font-monospace">BLACKFRIDAY</span></td>
-                  <td>Giảm 25%</td>
-                  <td>1.000.000 ₫</td>
-                  <td>30/11/2026</td>
-                  <td><span class="badge bg-secondary">Hết hạn</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </article>
-
-        <article class="admin-panel" id="banners">
-          <div class="admin-panel-heading">
-            <div>
-              <h2>Banner trang chủ <span class="badge bg-secondary-subtle text-secondary fs-6">Demo</span></h2>
-              <p>Quản lý banner hiển thị ở trang chủ và các danh mục chính.</p>
-            </div>
-            <button type="button" class="btn btn-outline-primary btn-sm" onclick="alert('Tính năng Banner đang trong chế độ Demo giao diện.')">
-              <i class="bi bi-plus-lg me-1"></i> Thêm banner
-            </button>
-          </div>
-          <div class="table-responsive admin-table-wrap">
-            <table class="table admin-table align-middle mb-0">
-              <thead>
-                <tr>
-                  <th>Vị trí</th>
-                  <th>Tiêu đề banner</th>
-                  <th>Liên kết đích</th>
-                  <th>Hiển thị</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><span class="badge bg-info-subtle text-info">Hero Slide 1</span></td>
-                  <td>Thiết bị gia đình thông minh thế hệ mới</td>
-                  <td><code>/products</code></td>
-                  <td><span class="badge bg-success">Bật</span></td>
-                </tr>
-                <tr>
-                  <td><span class="badge bg-info-subtle text-info">Hero Slide 2</span></td>
-                  <td>Đại tiệc gia dụng nhà bếp cao cấp</td>
-                  <td><code>/products?category=2</code></td>
-                  <td><span class="badge bg-success">Bật</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </article>
-      </section>
-
-      <!-- System Activity Log (Demo) -->
-      <section class="admin-panel admin-section mb-4" id="activity">
-        <div class="admin-panel-heading">
-          <div>
-            <h2>Nhật ký hoạt động hệ thống <span class="badge bg-secondary-subtle text-secondary fs-6">Demo</span></h2>
-            <p>Ghi nhận lịch sử thao tác của quản trị viên và các sự kiện bảo mật quan trọng.</p>
-          </div>
-          <span class="admin-section-icon"><i class="bi bi-clock-history"></i></span>
-        </div>
-        <div class="table-responsive admin-table-wrap">
-          <table class="table admin-table align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Thời gian</th>
-                <th>Người thực hiện</th>
-                <th>Thao tác</th>
-                <th>Đối tượng</th>
-                <th>Địa chỉ IP</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="small text-muted">Hôm nay 19:45</td>
-                <td><strong>admin@homegear.vn</strong></td>
-                <td><span class="badge bg-primary-subtle text-primary">Cập nhật trạng thái</span></td>
-                <td>Đơn hàng #1 &rarr; SHIPPING</td>
-                <td><code>127.0.0.1</code></td>
-              </tr>
-              <tr>
-                <td class="small text-muted">Hôm nay 18:20</td>
-                <td><strong>admin@homegear.vn</strong></td>
-                <td><span class="badge bg-success-subtle text-success">Thêm sản phẩm</span></td>
-                <td>Nồi cơm điện tử thông minh</td>
-                <td><code>127.0.0.1</code></td>
-              </tr>
-              <tr>
-                <td class="small text-muted">Hôm nay 14:05</td>
-                <td><strong>admin@homegear.vn</strong></td>
-                <td><span class="badge bg-info-subtle text-info">Đăng nhập quản trị</span></td>
-                <td>Xác thực thành công</td>
-                <td><code>127.0.0.1</code></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <footer class="admin-footer">HomeGear Admin &middot; Nền tảng quản trị cửa hàng thương mại điện tử</footer>
-    </main>
-  </div>
-</div>
-
-<!-- ================= MODAL THÊM / SỬA SẢN PHẨM ================= -->
-<div class="modal fade" id="productModal" tabindex="-1" aria-labelledby="productModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content border-0 shadow">
       <form id="productForm" method="post" action="/admin/products/save" enctype="multipart/form-data">
@@ -723,35 +576,21 @@
               </select>
             </div>
 
-            <!-- Row 2: Price, Original Price, Stock, Active -->
-            <div class="col-md-4">
+            <!-- Row 2: Price, Stock, Active -->
+            <div class="col-md-6">
               <label class="form-label fw-semibold small">Giá bán (VNĐ) <span class="text-danger">*</span></label>
               <input class="form-control" name="price" id="modalProductPrice" type="number" min="0.01" step="0.01" required placeholder="0" th:value="${editProduct != null ? editProduct.price : ''}">
             </div>
-            <div class="col-md-4">
-              <label class="form-label fw-semibold small">Giá gốc khuyến mãi</label>
-              <input class="form-control" name="originalPrice" id="modalProductOriginalPrice" type="number" min="0.01" step="0.01" placeholder="Bỏ trống nếu không giảm" th:value="${editProduct != null ? editProduct.originalPrice : ''}">
-            </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
               <label class="form-label fw-semibold small">Tồn kho <span class="text-danger">*</span></label>
               <input class="form-control" name="stock" id="modalProductStock" type="number" min="0" required placeholder="0" th:value="${editProduct != null ? editProduct.stock : ''}">
             </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
               <label class="form-label fw-semibold small">Hiển thị</label>
               <select class="form-select" name="active" id="modalProductActive">
                 <option value="true" th:selected="${editProduct == null or editProduct.active}">Đang bán</option>
                 <option value="false" th:selected="${editProduct != null and !editProduct.active}">Ngừng bán</option>
               </select>
-            </div>
-
-            <!-- Row 3: Promotion Start/End -->
-            <div class="col-md-6">
-              <label class="form-label small text-secondary">Bắt đầu khuyến mãi</label>
-              <input class="form-control" name="promotionStartsAt" id="modalProductPromoStart" type="datetime-local" th:value="${editProduct != null ? editProduct.promotionStartsAt : ''}">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label small text-secondary">Kết thúc khuyến mãi</label>
-              <input class="form-control" name="promotionEndsAt" id="modalProductPromoEnd" type="datetime-local" th:value="${editProduct != null ? editProduct.promotionEndsAt : ''}">
             </div>
 
             <!-- Row 4: Description -->
@@ -793,20 +632,6 @@
                   Ảnh tải lên sẽ được lưu trên Amazon S3. Chọn “Đặt làm ảnh chính” hoặc xóa ảnh hiện có bên dưới.
                 </small>
               </div>
-            </div>
-
-            <!-- Legacy image URL fields retained for existing external image links -->
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">URL ảnh chính</label>
-              <input class="form-control" name="imageUrl" id="modalProductImageUrl" readonly placeholder="Chọn ảnh trong gallery để đổi ảnh chính" th:value="${editProduct != null ? editProduct.imageUrl : ''}">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small text-secondary">Bản quyền / Nguồn ảnh</label>
-              <input class="form-control" name="imageAttribution" id="modalProductAttribution" readonly placeholder="Nguồn ảnh" th:value="${editProduct != null ? editProduct.imageAttribution : ''}">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label small text-secondary">URL gốc của ảnh</label>
-              <input class="form-control" name="imageSourceUrl" id="modalProductSourceUrl" readonly placeholder="https://..." th:value="${editProduct != null ? editProduct.imageSourceUrl : ''}">
             </div>
 
           </div>
@@ -898,10 +723,6 @@
 
     function renderProductImages(images, productId) {
       imageGallery.replaceChildren();
-      var primaryImage = images.find(function(image) { return image.primary; });
-      document.getElementById('modalProductImageUrl').value = primaryImage ? primaryImage.imageUrl : '';
-      document.getElementById('modalProductAttribution').value = primaryImage ? primaryImage.attribution || '' : '';
-      document.getElementById('modalProductSourceUrl').value = primaryImage ? primaryImage.sourceUrl || '' : '';
       images.forEach(function(image, index) {
         var card = document.createElement('div');
         card.className = 'product-admin-image-card';
@@ -1024,15 +845,9 @@
             document.getElementById('modalProductName').value = data.name || '';
             document.getElementById('modalProductCategoryId').value = data.categoryId || '';
             document.getElementById('modalProductPrice').value = data.price || '';
-            document.getElementById('modalProductOriginalPrice').value = data.originalPrice || '';
             document.getElementById('modalProductStock').value = data.stock != null ? data.stock : 0;
             document.getElementById('modalProductActive').value = data.active ? 'true' : 'false';
-            document.getElementById('modalProductPromoStart').value = data.promotionStartsAt ? data.promotionStartsAt.substring(0, 16) : '';
-            document.getElementById('modalProductPromoEnd').value = data.promotionEndsAt ? data.promotionEndsAt.substring(0, 16) : '';
             document.getElementById('modalProductDescription').value = data.description || '';
-            document.getElementById('modalProductImageUrl').value = data.imageUrl || '';
-            document.getElementById('modalProductAttribution').value = data.imageAttribution || '';
-            document.getElementById('modalProductSourceUrl').value = data.imageSourceUrl || '';
             document.getElementById('product-specifications').value = data.specificationText || '';
 
             document.getElementById('productModalLabel').textContent = 'Chỉnh sửa sản phẩm #' + data.id;

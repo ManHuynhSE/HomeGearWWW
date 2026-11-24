@@ -9,6 +9,7 @@ import iuh.fit.demoprj.model.entity.Category;
 import iuh.fit.demoprj.model.entity.Product;
 import iuh.fit.demoprj.repository.OrderItemRepository;
 import iuh.fit.demoprj.service.CatalogService;
+import iuh.fit.demoprj.service.ProductImageService;
 import iuh.fit.demoprj.tracking.model.EventSource;
 import iuh.fit.demoprj.tracking.model.EventType;
 import iuh.fit.demoprj.tracking.service.TrackingContext;
@@ -33,7 +34,6 @@ class HomeControllerTrackingTest {
         ReflectionTestUtils.setField(product, "id", 12L);
         when(catalog.getProductDetail(12L)).thenReturn(product);
         when(catalog.getNewArrivals()).thenReturn(List.of());
-        when(catalog.getActivePromotions(org.mockito.ArgumentMatchers.any())).thenReturn(List.of());
         when(catalog.getRelatedProducts(product)).thenReturn(List.of());
         MockHttpSession session = new MockHttpSession();
         MockHttpServletRequest request = new MockHttpServletRequest();
@@ -42,7 +42,7 @@ class HomeControllerTrackingTest {
         TrackingContext context = new TrackingContext(null, "a".repeat(64), false, false);
         when(contextFactory.create(null, session.getId(), "Mozilla/5.0")).thenReturn(context);
         HomeController controller = new HomeController(catalog, mock(OrderItemRepository.class),
-                tracking, contextFactory);
+                mock(ProductImageService.class), tracking, contextFactory);
 
         controller.legacyDetail(12L, new ExtendedModelMap(), request, null);
 

@@ -5,7 +5,6 @@ import iuh.fit.demoprj.model.entity.*;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
-import java.time.LocalDateTime;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -63,8 +62,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             """)
     List<Product> findActiveSuggestions(@Param("keyword") String keyword, Pageable pageable);
     List<Product> findTop6ByActiveTrueOrderByIdDesc();
-    List<Product> findByActiveTrueAndOriginalPriceIsNotNullAndPromotionStartsAtLessThanEqualAndPromotionEndsAtGreaterThanOrderByPromotionEndsAtAsc(
-            LocalDateTime start, LocalDateTime end);
     Optional<Product> findByIdAndActiveTrue(Long id);
     boolean existsByIdAndActiveTrue(Long id);
     List<Product> findByIdInAndActiveTrue(List<Long> ids);

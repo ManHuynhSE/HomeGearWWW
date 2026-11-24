@@ -54,6 +54,15 @@ class DemoPrjApplicationTests {
     }
 
     @Test
+    void adminRequiresLoginForAnonymousUsers() throws Exception {
+        HttpResponse<String> response = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(302, response.statusCode());
+        assertTrue(response.headers().firstValue("Location").orElse("").contains("/login"));
+    }
+
+    @Test
     void catalogFiltersSortAndPaginationRender() throws Exception {
         HttpClient client = HttpClient.newHttpClient();
         for (String path : new String[] {

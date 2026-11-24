@@ -2,9 +2,13 @@ package iuh.fit.demoprj.service;
 
 import iuh.fit.demoprj.model.entity.Product;
 import iuh.fit.demoprj.model.entity.ProductImage;
+import iuh.fit.demoprj.repository.ProductImageRepository;
 import iuh.fit.demoprj.repository.ProductRepository;
 import iuh.fit.demoprj.storage.S3ImageStorage;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -20,35 +24,36 @@ public class ProductImageService {
     private static final int MAX_IMAGES_PER_PRODUCT = 5;
 
     private final ProductRepository products;
+    private final ProductImageRepository images;
     private final S3ImageStorage storage;
 
-    public ProductImageService(ProductRepository products, S3ImageStorage storage) {
+    public ProductImageService(ProductRepository products, ProductImageRepository images,
+                               S3ImageStorage storage) {
         this.products = products;
+        this.images = images;
         this.storage = storage;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, ProductImageView> primaryImages(Collection<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, ProductImageView> result = new HashMap<>();
+        for (ProductImage image : images.findByProductIdInOrdered(productIds)) {
+            result.putIfAbsent(image.getProduct().getId(), toView(image));
+        }
+        return Map.copyOf(result);
     }
 
     @Transactional(readOnly = true)
     public List<ProductImageView> listImages(Long productId) {
         Product product = findProduct(productId);
         List<ProductImage> images = new ArrayList<>(orderedImages(product));
-        if (hasLegacyImage(product) && images.stream()
-                .noneMatch(image -> product.getImageUrl().equals(image.getImageUrl()))) {
-            List<ProductImageView> result = new ArrayList<>();
-            result.add(new ProductImageView(null, product.getImageUrl(), product.getImageAttribution(),
-                    product.getImageSourceUrl(), true, 0));
-            images.stream().map(ProductImageService::toView)
-                    .map(image -> new ProductImageView(image.id(), image.imageUrl(), image.attribution(),
-                            image.sourceUrl(), false, image.displayOrder() + 1))
-                    .forEach(result::add);
-            return List.copyOf(result);
-        }
         ProductImage selectedPrimary = images.stream()
                 .filter(ProductImage::isPrimary)
                 .findFirst()
-                .orElseGet(() -> images.stream()
-                        .filter(image -> Objects.equals(image.getImageUrl(), product.getImageUrl()))
-                        .findFirst()
-                        .orElse(images.isEmpty() ? null : images.get(0)));
+                .orElse(images.isEmpty() ? null : images.get(0));
         return images.stream()
                 .map(image -> toView(image, image == selectedPrimary))
                 .toList();
@@ -63,7 +68,6 @@ public class ProductImageService {
             return listImages(productId);
         }
 
-        migrateLegacyImage(product);
         List<ProductImage> images = new ArrayList<>(orderedImages(product));
         if (images.size() + validFiles.size() > MAX_IMAGES_PER_PRODUCT) {
             throw new IllegalArgumentException("Mỗi sản phẩm được lưu tối đa 5 ảnh.");
@@ -83,7 +87,6 @@ public class ProductImageService {
                 product.addGalleryImage(image);
                 images.add(image);
             }
-            synchronizePrimaryImage(product);
             products.saveAndFlush(product);
             return orderedImages(product).stream().map(ProductImageService::toView).toList();
         } catch (RuntimeException exception) {
@@ -113,7 +116,6 @@ public class ProductImageService {
                 image.setDisplayOrder(nextOrder++);
             }
         }
-        synchronizePrimaryImage(product);
         products.saveAndFlush(product);
         return orderedImages(product).stream().map(ProductImageService::toView).toList();
     }
@@ -132,7 +134,6 @@ public class ProductImageService {
         if (!remaining.isEmpty() && remaining.stream().noneMatch(ProductImage::isPrimary)) {
             remaining.get(0).setPrimary(true);
         }
-        synchronizePrimaryImage(product);
         products.saveAndFlush(product);
         return orderedImages(product).stream().map(ProductImageService::toView).toList();
     }
@@ -152,51 +153,11 @@ public class ProductImageService {
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy ảnh của sản phẩm."));
     }
 
-    private void migrateLegacyImage(Product product) {
-        List<ProductImage> images = orderedImages(product);
-        if (hasLegacyImage(product)) {
-            ProductImage legacyPrimary = images.stream()
-                    .filter(image -> product.getImageUrl().equals(image.getImageUrl()))
-                    .findFirst()
-                    .orElse(null);
-            images.forEach(image -> image.setPrimary(false));
-            if (legacyPrimary == null) {
-                legacyPrimary = new ProductImage(product.getImageUrl(), product.getImageAttribution(),
-                        product.getImageSourceUrl(), null, true, 0);
-                product.addGalleryImage(legacyPrimary);
-            } else {
-                legacyPrimary.setPrimary(true);
-            }
-            legacyPrimary.setDisplayOrder(0);
-            for (int index = 0; index < images.size(); index++) {
-                if (images.get(index) != legacyPrimary) {
-                    images.get(index).setDisplayOrder(index + 1);
-                }
-            }
-        }
-    }
-
-    private boolean hasLegacyImage(Product product) {
-        return product.getImageUrl() != null && !product.getImageUrl().isBlank();
-    }
-
     private List<ProductImage> orderedImages(Product product) {
         return product.getGalleryImages().stream()
                 .sorted(Comparator.comparingInt(ProductImage::getDisplayOrder)
                         .thenComparing(image -> image.getId() == null ? Long.MAX_VALUE : image.getId()))
                 .toList();
-    }
-
-    private void synchronizePrimaryImage(Product product) {
-        List<ProductImage> images = orderedImages(product);
-        ProductImage primary = images.stream().filter(ProductImage::isPrimary).findFirst().orElse(null);
-        if (primary == null && !images.isEmpty()) {
-            primary = images.get(0);
-            primary.setPrimary(true);
-        }
-        product.setImageUrl(primary == null ? null : primary.getImageUrl());
-        product.setImageAttribution(primary == null ? null : primary.getImageAttribution());
-        product.setImageSourceUrl(primary == null ? null : primary.getImageSourceUrl());
     }
 
     private static ProductImageView toView(ProductImage image) {

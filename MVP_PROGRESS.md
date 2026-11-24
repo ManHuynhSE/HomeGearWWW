@@ -30,7 +30,7 @@ MVP theo `spec.md`, dùng Spring Boot + Thymeleaf + MariaDB:
 - [x] Admin quản lý tài khoản Customer, không hiển thị mật khẩu.
 - [x] Admin xem chi tiết đơn hàng, cập nhật trạng thái và xem doanh thu đơn hoàn tất.
 - [x] Admin tìm kiếm/lọc sản phẩm, khách hàng và đơn hàng theo trạng thái.
-- [ ] Email xác nhận.
+- [x] Email xác nhận (Gmail SMTP, cấu hình MAIL_USERNAME/MAIL_APP_PASSWORD trong .env).
 - [ ] AI Chatbot/AI Assistant.
 - [ ] Thanh toán online/VNPay và vận chuyển.
 - [x] Compile, Spring context test và smoke test các luồng MVP chính.
@@ -53,11 +53,4 @@ Trước khi chạy cần tạo database:
 CREATE DATABASE demoprj CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-Tài khoản Admin demo được tạo tự động khi database chưa có dữ liệu:
-
-```text
-Email: admin@demoprj.local
-Password: Admin@123
-```
-
-Đổi mật khẩu demo ngay khi chạy môi trường thật.
+Tài khoản Admin chỉ được tạo khi cấu hình `ADMIN_SEED_EMAIL` và `ADMIN_SEED_PASSWORD` (mật khẩu tối thiểu 12 ký tự) trong `.env` — không còn mật khẩu demo hardcode trong code hay hiển thị trên trang đăng nhập. Đổi mật khẩu ngay sau lần đăng nhập đầu tiên và xóa cấu hình seed khỏi `.env`.

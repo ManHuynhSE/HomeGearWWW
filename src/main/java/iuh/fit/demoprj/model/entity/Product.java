@@ -2,9 +2,7 @@ package iuh.fit.demoprj.model.entity;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.Normalizer;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,13 +20,6 @@ public class Product {
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal price;
 
-    @Column(precision = 15, scale = 2)
-    private BigDecimal originalPrice;
-
-    private LocalDateTime promotionStartsAt;
-
-    private LocalDateTime promotionEndsAt;
-
     @Column(nullable = false)
     private int stock;
 
@@ -37,15 +28,6 @@ public class Product {
 
     @Column(nullable = false, length = 2000)
     private String description = "";
-
-    @Column(length = 1000)
-    private String imageUrl;
-
-    @Column(length = 255)
-    private String imageAttribution;
-
-    @Column(length = 1000)
-    private String imageSourceUrl;
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
@@ -73,20 +55,9 @@ public class Product {
     public Long getId() { return id; }
     public String getName() { return name; }
     public BigDecimal getPrice() { return price; }
-    public BigDecimal getOriginalPrice() { return originalPrice; }
-    public int getDiscountPercent() {
-        if (originalPrice == null || originalPrice.signum() <= 0 || originalPrice.compareTo(price) <= 0) return 0;
-        return originalPrice.subtract(price).multiply(BigDecimal.valueOf(100))
-                .divide(originalPrice, 0, RoundingMode.HALF_UP).intValue();
-    }
-    public LocalDateTime getPromotionStartsAt() { return promotionStartsAt; }
-    public LocalDateTime getPromotionEndsAt() { return promotionEndsAt; }
     public int getStock() { return stock; }
     public boolean isActive() { return active; }
     public String getDescription() { return description; }
-    public String getImageUrl() { return imageUrl; }
-    public String getImageAttribution() { return imageAttribution; }
-    public String getImageSourceUrl() { return imageSourceUrl; }
     public Category getCategory() { return category; }
     public List<ProductImage> getGalleryImages() { return galleryImages; }
     public List<ProductSpecification> getSpecifications() { return specifications; }
@@ -123,15 +94,9 @@ public class Product {
     }
     public void setName(String name) { this.name = name; }
     public void setPrice(BigDecimal price) { this.price = price; }
-    public void setOriginalPrice(BigDecimal originalPrice) { this.originalPrice = originalPrice; }
-    public void setPromotionStartsAt(LocalDateTime promotionStartsAt) { this.promotionStartsAt = promotionStartsAt; }
-    public void setPromotionEndsAt(LocalDateTime promotionEndsAt) { this.promotionEndsAt = promotionEndsAt; }
     public void setStock(int stock) { this.stock = stock; }
     public void setActive(boolean active) { this.active = active; }
     public void setDescription(String description) { this.description = description; }
-    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
-    public void setImageAttribution(String imageAttribution) { this.imageAttribution = imageAttribution; }
-    public void setImageSourceUrl(String imageSourceUrl) { this.imageSourceUrl = imageSourceUrl; }
     public void setCategory(Category category) { this.category = category; }
 }
 

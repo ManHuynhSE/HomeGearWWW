@@ -10,6 +10,7 @@
   </div>
   <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
   <div th:if="${cartError}" class="alert alert-warning" role="alert" th:text="${cartError}"></div>
+  <div th:if="${cartNotice}" class="alert alert-warning" role="alert" th:text="${cartNotice}"></div>
   <div th:if="${#lists.isEmpty(cartLines)}" class="empty-state rounded-4 p-5 text-center">
     <i class="bi bi-cart-x fs-1 text-secondary"></i><h2 class="h4 mt-3">Giỏ hàng đang trống</h2>
     <p class="text-secondary">Thêm sản phẩm bạn quan tâm vào giỏ để tiếp tục.</p>

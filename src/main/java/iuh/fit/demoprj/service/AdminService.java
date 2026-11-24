@@ -1,10 +1,14 @@
 package iuh.fit.demoprj.service;
 
 import iuh.fit.demoprj.model.entity.CustomerOrder;
+import iuh.fit.demoprj.model.entity.OrderItem;
+import iuh.fit.demoprj.model.entity.Product;
 import iuh.fit.demoprj.model.entity.UserAccount;
+import iuh.fit.demoprj.model.enums.OrderStatusLabels;
 import iuh.fit.demoprj.model.enums.Role;
 import iuh.fit.demoprj.repository.CustomerOrderRepository;
 import iuh.fit.demoprj.repository.OrderItemRepository;
+import iuh.fit.demoprj.repository.ProductRepository;
 import iuh.fit.demoprj.repository.UserAccountRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -24,16 +28,29 @@ public class AdminService {
     private static final List<String> ORDER_STATUSES =
             List.of("NEW", "CONFIRMED", "SHIPPING", "COMPLETED", "CANCELLED");
 
+    // Allowed status transitions. COMPLETED and CANCELLED are terminal: no
+    // order may leave them, and a cancelled order can never become active
+    // again (which would otherwise restore stock twice or resurrect it).
+    private static final Map<String, List<String>> ALLOWED_ORDER_TRANSITIONS = Map.of(
+            "NEW", List.of("CONFIRMED", "CANCELLED"),
+            "CONFIRMED", List.of("SHIPPING", "CANCELLED"),
+            "SHIPPING", List.of("COMPLETED", "CANCELLED"),
+            "COMPLETED", List.of(),
+            "CANCELLED", List.of());
+
     private final UserAccountRepository accounts;
     private final CustomerOrderRepository orders;
     private final OrderItemRepository orderItems;
+    private final ProductRepository products;
     private final PasswordEncoder passwordEncoder;
 
     public AdminService(UserAccountRepository accounts, CustomerOrderRepository orders,
-                        OrderItemRepository orderItems, PasswordEncoder passwordEncoder) {
+                        OrderItemRepository orderItems, ProductRepository products,
+                        PasswordEncoder passwordEncoder) {
         this.accounts = accounts;
         this.orders = orders;
         this.orderItems = orderItems;
+        this.products = products;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -123,12 +140,37 @@ public class AdminService {
 
     @Transactional
     public void updateOrderStatus(Long id, String status) {
-        if (!ORDER_STATUSES.contains(status)) {
+        if (status == null || !ORDER_STATUSES.contains(status)) {
             throw new IllegalArgumentException("Trạng thái đơn hàng không hợp lệ.");
         }
         CustomerOrder order = getOrder(id);
+        String currentStatus = order.getStatus();
+        if (status.equals(currentStatus)) {
+            return; // Already in the requested status: nothing to do.
+        }
+        List<String> allowed = ALLOWED_ORDER_TRANSITIONS.getOrDefault(currentStatus, List.of());
+        if (!allowed.contains(status)) {
+            throw new IllegalStateException("Không thể chuyển đơn hàng từ trạng thái "
+                    + OrderStatusLabels.label(currentStatus) + " sang "
+                    + OrderStatusLabels.label(status) + ".");
+        }
+        if ("CANCELLED".equals(status)) {
+            // Stock was decremented at checkout, so cancelling must give it
+            // back — the same rule as a customer cancelling a NEW order.
+            restoreStock(order);
+        }
         order.setStatus(status);
         orders.save(order);
+    }
+
+    private void restoreStock(CustomerOrder order) {
+        for (OrderItem item : order.getItems()) {
+            Product product = item.getProduct();
+            if (product != null) {
+                product.setStock(product.getStock() + item.getQuantity());
+                products.save(product);
+            }
+        }
     }
 
     public List<String> getOrderStatuses() {

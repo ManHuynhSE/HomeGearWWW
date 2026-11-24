@@ -112,12 +112,12 @@
               </tr>
             </thead>
             <tbody>
-              <tr th:each="item : ${order.items}">
+              <tr th:each="item : ${order.items}" th:with="itemImage=${item.product != null and productImages != null ? productImages[item.product.id] : null}">
                 <td>
                   <div class="d-flex align-items-center gap-3">
-                    <img th:if="${item.product != null and item.product.imageUrl != null and !item.product.imageUrl.isBlank()}"
-                         th:src="${item.product.imageUrl}" class="rounded-3" style="width: 50px; height: 50px; object-fit: cover;" th:alt="${item.product.name}">
-                    <div th:unless="${item.product != null and item.product.imageUrl != null and !item.product.imageUrl.isBlank()}"
+                    <img th:if="${itemImage != null and itemImage.imageUrl != null and !itemImage.imageUrl.isBlank()}"
+                         th:src="${itemImage.imageUrl}" class="rounded-3" style="width: 50px; height: 50px; object-fit: cover;" th:alt="${item.product.name}">
+                    <div th:unless="${itemImage != null and itemImage.imageUrl != null and !itemImage.imageUrl.isBlank()}"
                          class="rounded-3 bg-light d-grid place-items-center text-secondary" style="width: 50px; height: 50px; place-items: center; display: grid;">
                       <i class="bi bi-image"></i>
                     </div>
@@ -130,8 +130,8 @@
                   </div>
                 </td>
                 <td class="text-center fw-medium" th:text="${item.quantity}">1</td>
-                <td class="text-end text-nowrap" th:text="${#numbers.formatDecimal(item.price, 0, 'POINT', 0, 'POINT')} + ' ₫'">0 ₫</td>
-                <td class="text-end text-nowrap fw-bold" th:text="${#numbers.formatDecimal(item.price.multiply(T(java.math.BigDecimal).valueOf(item.quantity)), 0, 'POINT', 0, 'POINT')} + ' ₫'">0 ₫</td>
+                <td class="text-end text-nowrap" th:text="${#numbers.formatDecimal(item.unitPrice, 0, 'POINT', 0, 'POINT')} + ' ₫'">0 ₫</td>
+                <td class="text-end text-nowrap fw-bold" th:text="${#numbers.formatDecimal(item.unitPrice.multiply(T(java.math.BigDecimal).valueOf(item.quantity)), 0, 'POINT', 0, 'POINT')} + ' ₫'">0 ₫</td>
               </tr>
             </tbody>
           </table>
