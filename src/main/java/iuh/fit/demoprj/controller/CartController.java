@@ -7,6 +7,7 @@ import iuh.fit.demoprj.service.AccountService;
 import iuh.fit.demoprj.service.MailService;
 import iuh.fit.demoprj.service.CatalogService;
 import iuh.fit.demoprj.service.OrderService;
+import iuh.fit.demoprj.service.PaymentService;
 import iuh.fit.demoprj.tracking.model.EventSource;
 import iuh.fit.demoprj.tracking.model.EventType;
 import iuh.fit.demoprj.tracking.service.TrackingContext;
@@ -44,6 +45,7 @@ public class CartController {
     private final TrackingContextFactory trackingContextFactory;
     private final AccountService accountService;
     private final MailService mailService;
+    private final PaymentService paymentService;
 
     @Value("${homegear.shipping.free-threshold:500000}")
     private BigDecimal freeShippingThreshold;
@@ -56,19 +58,26 @@ public class CartController {
 
     public CartController(CatalogService catalog, OrderService orders,
                           TrackingService tracking, TrackingContextFactory trackingContextFactory) {
-        this(catalog, orders, tracking, trackingContextFactory, null, null);
+        this(catalog, orders, tracking, trackingContextFactory, null, null, null);
     }
 
     @Autowired
     public CartController(CatalogService catalog, OrderService orders,
                           TrackingService tracking, TrackingContextFactory trackingContextFactory,
-                          AccountService accountService, MailService mailService) {
+                          AccountService accountService, MailService mailService,
+                          PaymentService paymentService) {
         this.catalog = catalog;
         this.orders = orders;
         this.tracking = tracking;
         this.trackingContextFactory = trackingContextFactory;
         this.accountService = accountService;
         this.mailService = mailService;
+        this.paymentService = paymentService;
+    }
+
+    /** VNPay khả dụng khi cờ đã bật và đã cấu hình đủ key. */
+    private boolean vnpayEnabled() {
+        return paymentService != null && paymentService.isVnpayAvailable();
     }
 
     @SuppressWarnings("unchecked")
@@ -200,7 +209,8 @@ public class CartController {
         model.addAttribute("recipientPhone", recipientPhone);
         model.addAttribute("shippingAddress", shippingAddress);
         model.addAttribute("codEnabled", codEnabled);
-        if (!codEnabled) {
+        model.addAttribute("vnpayEnabled", vnpayEnabled());
+        if (!codEnabled && !vnpayEnabled()) {
             model.addAttribute("error", "Thanh toán đang tạm ngưng vì cửa hàng chưa bật phương thức khả dụng.");
         }
         List<CartLine> lines = addCartSummary(session, model);
@@ -215,7 +225,7 @@ public class CartController {
     public String checkout(String checkoutToken, String recipientName, String recipientPhone,
                            String shippingAddress, HttpSession session,
                            Authentication authentication, Model model) {
-        return checkout(checkoutToken, recipientName, recipientPhone, shippingAddress, false, session, authentication, model, null);
+        return checkout(checkoutToken, recipientName, recipientPhone, shippingAddress, false, "COD", session, authentication, model, null, null);
     }
 
     @PostMapping("/checkout")
@@ -224,8 +234,9 @@ public class CartController {
                            @RequestParam String recipientPhone,
                            @RequestParam String shippingAddress,
                            @RequestParam(required = false, defaultValue = "false") boolean saveAddress,
+                           @RequestParam(required = false, defaultValue = "COD") String paymentMethod,
                            HttpSession session, Authentication authentication, Model model,
-                           RedirectAttributes redirectAttributes) {
+                           RedirectAttributes redirectAttributes, HttpServletRequest request) {
         if (authentication == null || !authentication.isAuthenticated()) return "redirect:/login";
         if (!checkoutToken.equals(session.getAttribute(CHECKOUT_TOKEN))) {
             model.addAttribute("error", "Phiên thanh toán đã hết hạn. Vui lòng kiểm tra lại giỏ hàng.");
@@ -236,25 +247,22 @@ public class CartController {
             model.addAttribute("recipientPhone", "");
             model.addAttribute("shippingAddress", "");
             model.addAttribute("savedAddresses", accountService != null ? accountService.getAddresses(authentication.getName()) : List.of());
-            addCartSummary(session, model);
-            return "checkout";
-        }
-        if (!codEnabled) {
-            model.addAttribute("error", "Thanh toán đang tạm ngưng vì cửa hàng chưa bật phương thức khả dụng.");
-            model.addAttribute("recipientName", recipientName);
-            model.addAttribute("recipientPhone", recipientPhone);
-            model.addAttribute("shippingAddress", shippingAddress);
-            model.addAttribute("checkoutToken", checkoutToken);
-            model.addAttribute("codEnabled", false);
-            model.addAttribute("savedAddresses", accountService != null ? accountService.getAddresses(authentication.getName()) : List.of());
+            model.addAttribute("codEnabled", codEnabled);
+            model.addAttribute("vnpayEnabled", vnpayEnabled());
             addCartSummary(session, model);
             return "checkout";
         }
         Map<Long, Integer> cart = cart(session);
         try {
+            if ("VNPAY".equals(paymentMethod) && !vnpayEnabled()) {
+                throw new IllegalArgumentException("Thanh toán VNPay hiện không khả dụng. Vui lòng chọn COD hoặc thử lại sau.");
+            }
+            if ("COD".equals(paymentMethod) && !codEnabled) {
+                throw new IllegalArgumentException("Thanh toán khi nhận hàng hiện không khả dụng.");
+            }
             var order = orders.checkout(authentication.getName(), cart, recipientName,
                     recipientPhone, shippingAddress, freeShippingThreshold,
-                    shippingFlatFee, checkoutToken);
+                    shippingFlatFee, checkoutToken, paymentMethod);
             if (checkoutToken.equals(session.getAttribute(CHECKOUT_TOKEN))) {
                 session.removeAttribute(CART);
                 session.removeAttribute(CHECKOUT_TOKEN);
@@ -264,6 +272,13 @@ public class CartController {
                     accountService.addAddress(authentication.getName(), recipientName, recipientPhone, shippingAddress, false);
                 } catch (Exception ignored) {
                 }
+            }
+            // Đơn online: chưa gửi mail xác nhận — mail chỉ gửi khi IPN báo trả thành công.
+            // Dùng paymentMethod đã lưu trên đơn (source of truth khi submit trùng token).
+            if ("VNPAY".equals(order.getPaymentMethod())) {
+                String payUrl = paymentService.createPaymentUrl(
+                        order, "VNPAY", PaymentService.clientIp(request));
+                return "redirect:" + payUrl;
             }
             // The order is saved; a mail failure must not fail the checkout.
             boolean emailSent = false;
@@ -284,6 +299,7 @@ public class CartController {
             model.addAttribute("shippingAddress", shippingAddress);
             model.addAttribute("checkoutToken", checkoutToken);
             model.addAttribute("codEnabled", codEnabled);
+            model.addAttribute("vnpayEnabled", vnpayEnabled());
             model.addAttribute("savedAddresses", accountService != null ? accountService.getAddresses(authentication.getName()) : List.of());
             addCartSummary(session, model);
             return "checkout";

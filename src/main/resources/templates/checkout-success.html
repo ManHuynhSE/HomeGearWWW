@@ -8,7 +8,9 @@
     <div class="checkout-success-icon"><i class="bi bi-check-lg"></i></div>
     <p class="store-eyebrow mt-4 mb-2">HOMEGEAR</p>
     <h1 class="h2 fw-bold">Đặt hàng thành công</h1>
-    <p class="text-secondary">Cảm ơn bạn đã mua sắm. Đơn hàng đã được ghi nhận với phương thức thanh toán khi nhận hàng.</p>
+    <p class="text-secondary" th:if="${order.paymentMethod == 'VNPAY' and order.paymentStatus == 'PAID'}">Cảm ơn bạn đã mua sắm. Đơn hàng đã được thanh toán qua VNPay.</p>
+    <p class="text-secondary" th:if="${order.paymentMethod == 'VNPAY' and order.paymentStatus != 'PAID'}">Cảm ơn bạn đã mua sắm. Đơn hàng đang chờ thanh toán qua VNPay.</p>
+    <p class="text-secondary" th:unless="${order.paymentMethod == 'VNPAY'}">Cảm ơn bạn đã mua sắm. Đơn hàng đã được ghi nhận với phương thức thanh toán khi nhận hàng.</p>
     <div class="checkout-success-order">Mã đơn hàng <strong th:text="'#' + ${order.id}"></strong></div>
     <div class="checkout-success-total">Tổng thanh toán
       <strong class="price" th:text="${#numbers.formatDecimal(order.total, 0, 'POINT', 0, 'POINT')} + ' ₫'"></strong>
@@ -16,6 +18,7 @@
     <p class="small text-secondary mt-3" th:if="${emailSent}">Email xác nhận đã được gửi đến <strong th:text="${order.customer.email}"></strong>.</p>
     <p class="small text-secondary mt-3" th:if="${emailSent == false}">Không gửi được email xác nhận. Đơn hàng vẫn được lưu trong tài khoản của bạn.</p>
     <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+      <a th:if="${order.paymentMethod == 'VNPAY' and order.status == 'AWAITING_PAYMENT'}" class="btn btn-primary" th:href="@{'/checkout/pay/' + ${order.id}}">Thanh toán lại qua VNPay</a>
       <a class="btn btn-primary" href="/orders">Xem đơn hàng</a>
       <a class="btn btn-outline-primary" href="/products">Tiếp tục mua sắm</a>
     </div>

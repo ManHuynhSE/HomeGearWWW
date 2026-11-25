@@ -70,14 +70,18 @@
         </div>
 
         <h2 class="h5 fw-bold mb-3"><i class="bi bi-credit-card text-primary me-2"></i>Thanh toán</h2>
-        <label th:if="${codEnabled}" class="checkout-option checkout-payment-option mb-4">
-          <input type="radio" name="paymentMethodDisplay" value="COD" checked disabled>
+        <label th:if="${codEnabled}" class="checkout-option checkout-payment-option mb-3">
+          <input type="radio" name="paymentMethod" value="COD" checked onchange="updateSubmitLabel()">
           <span><strong>Thanh toán khi nhận hàng (COD)</strong><small>Thanh toán trực tiếp khi nhận đơn hàng.</small></span>
         </label>
-        <p th:if="${!codEnabled}" class="alert alert-warning">Chưa có phương thức thanh toán khả dụng. Vui lòng liên hệ cửa hàng.</p>
+        <label th:if="${vnpayEnabled}" class="checkout-option checkout-payment-option mb-3">
+          <input type="radio" name="paymentMethod" value="VNPAY" onchange="updateSubmitLabel()">
+          <span><strong>Thanh toán qua VNPay</strong><small>Thẻ ATM, Visa/Mastercard, QR — chuyển sang cổng VNPay an toàn để thanh toán.</small></span>
+        </label>
+        <p th:if="${!codEnabled and !vnpayEnabled}" class="alert alert-warning">Chưa có phương thức thanh toán khả dụng. Vui lòng liên hệ cửa hàng.</p>
 
-        <button class="btn btn-primary btn-lg w-100" type="submit" th:disabled="${!codEnabled}">
-          <i class="bi bi-bag-check me-2"></i>Xác nhận đặt hàng
+        <button class="btn btn-primary btn-lg w-100" type="submit" th:disabled="${!codEnabled and !vnpayEnabled}">
+          <i class="bi bi-bag-check me-2"></i><span id="checkoutSubmitLabel">Xác nhận đặt hàng</span>
         </button>
         <a class="btn btn-link mt-2" href="/cart"><i class="bi bi-arrow-left me-1"></i>Quay lại giỏ hàng</a>
       </form>
@@ -101,6 +105,14 @@
 </main>
 <footer th:replace="~{fragments :: footer}"></footer>
 <script>
+  function updateSubmitLabel() {
+    const selected = document.querySelector('input[name="paymentMethod"]:checked');
+    const label = document.getElementById('checkoutSubmitLabel');
+    if (selected && label) {
+      label.textContent = selected.value === 'VNPAY' ? 'Thanh toán ngay qua VNPay' : 'Xác nhận đặt hàng';
+    }
+  }
+
   function applySavedAddress(selectElem) {
     const selectedOption = selectElem.options[selectElem.selectedIndex];
     if (selectedOption && selectedOption.dataset.name) {

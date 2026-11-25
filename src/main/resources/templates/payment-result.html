@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head}"></head>
+<body>
+<header th:replace="~{fragments :: navbar}"></header>
+<main class="container checkout-success-page py-5">
+  <section class="checkout-success-card mx-auto p-4 p-md-5 text-center" th:attr="data-order-id=${orderId},data-txn-ref=${txnRef}">
+    <div th:switch="${result}">
+      <div th:case="'SUCCESS'">
+        <div class="checkout-success-icon"><i class="bi bi-check-lg"></i></div>
+        <p class="store-eyebrow mt-4 mb-2">HOMEGEAR</p>
+        <h1 class="h2 fw-bold">Thanh toán thành công</h1>
+        <p class="text-secondary">Cảm ơn bạn đã mua sắm. Đơn hàng đã được thanh toán và ghi nhận.</p>
+      </div>
+      <div th:case="'PROCESSING'">
+        <div class="checkout-success-icon"><i class="bi bi-hourglass-split"></i></div>
+        <p class="store-eyebrow mt-4 mb-2">HOMEGEAR</p>
+        <h1 class="h2 fw-bold">Đang xác nhận thanh toán</h1>
+        <p class="text-secondary">Cổng thanh toán đã ghi nhận giao dịch. Hệ thống đang xác nhận, đơn hàng của bạn sẽ được cập nhật trong giây lát.</p>
+        <p class="small text-secondary">Trang sẽ tự cập nhật khi có kết quả, bạn không cần bấm gì thêm.</p>
+      </div>
+      <div th:case="*">
+        <div class="checkout-success-icon" style="background:#fdecec;color:#dc3545;"><i class="bi bi-x-lg"></i></div>
+        <p class="store-eyebrow mt-4 mb-2">HOMEGEAR</p>
+        <h1 class="h2 fw-bold">Thanh toán chưa hoàn tất</h1>
+        <p class="text-secondary" th:if="${result == 'FAILED'}">Giao dịch không thành công hoặc đã bị hủy ở cổng thanh toán. Đơn hàng vẫn còn, bạn có thể thử thanh toán lại.</p>
+        <p class="text-secondary" th:unless="${result == 'FAILED'}">Không xác thực được kết quả thanh toán. Nếu tiền đã trừ, đơn hàng sẽ được cập nhật sau khi hệ thống đối soát — vui lòng kiểm tra lại trong mục đơn hàng.</p>
+      </div>
+    </div>
+    <div class="checkout-success-order" th:if="${orderId != null}">Mã đơn hàng <strong th:text="'#' + ${orderId}"></strong></div>
+    <div class="checkout-success-total" th:if="${amount != null}">Số tiền
+      <strong class="price" th:text="${#numbers.formatDecimal(amount, 0, 'POINT', 0, 'POINT')} + ' ₫'"></strong>
+    </div>
+    <p class="small text-secondary mt-3" th:if="${txnRef != null}">Mã giao dịch <code th:text="${txnRef}"></code></p>
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+      <a th:if="${result == 'FAILED' and orderId != null}" class="btn btn-primary" th:href="@{'/checkout/pay/' + ${orderId}}">Thanh toán lại</a>
+      <a class="btn btn-outline-primary" href="/orders">Xem đơn hàng</a>
+      <a class="btn btn-outline-secondary" href="/products">Tiếp tục mua sắm</a>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments :: footer}"></footer>
+<script th:if="${result == 'PROCESSING' and orderId != null}">
+(function () {
+  var card = document.querySelector('.checkout-success-card');
+  var txnRef = card && card.getAttribute('data-txn-ref');
+  if (!txnRef) return;
+  var attempts = 0;
+  var timer = setInterval(function () {
+    attempts += 1;
+    if (attempts > 40) { clearInterval(timer); return; } // tối đa ~2 phút
+    fetch('/payment/status?txnRef=' + encodeURIComponent(txnRef), { headers: { 'Accept': 'application/json' } })
+      .then(function (res) {
+        var type = res.headers.get('content-type') || '';
+        if (!res.ok || type.indexOf('application/json') === -1) { clearInterval(timer); return null; }
+        return res.json();
+      })
+      .then(function (data) {
+        if (!data) return;
+        if (data.result === 'SUCCESS' || data.result === 'FAILED') {
+          clearInterval(timer);
+          window.location.reload();
+        }
+      })
+      .catch(function () { clearInterval(timer); });
+  }, 3000);
+})();
+</script>
+</body>
+</html>

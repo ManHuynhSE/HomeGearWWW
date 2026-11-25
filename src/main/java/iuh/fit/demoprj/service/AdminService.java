@@ -26,13 +26,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AdminService {
     private static final List<String> ORDER_STATUSES =
-            List.of("NEW", "CONFIRMED", "SHIPPING", "COMPLETED", "CANCELLED");
+            List.of("NEW", "AWAITING_PAYMENT", "CONFIRMED", "SHIPPING", "COMPLETED", "CANCELLED");
 
     // Allowed status transitions. COMPLETED and CANCELLED are terminal: no
     // order may leave them, and a cancelled order can never become active
     // again (which would otherwise restore stock twice or resurrect it).
     private static final Map<String, List<String>> ALLOWED_ORDER_TRANSITIONS = Map.of(
             "NEW", List.of("CONFIRMED", "CANCELLED"),
+            "AWAITING_PAYMENT", List.of("NEW", "CANCELLED"),
             "CONFIRMED", List.of("SHIPPING", "CANCELLED"),
             "SHIPPING", List.of("COMPLETED", "CANCELLED"),
             "COMPLETED", List.of(),

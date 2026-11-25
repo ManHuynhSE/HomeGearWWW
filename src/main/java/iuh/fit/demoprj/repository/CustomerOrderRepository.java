@@ -38,6 +38,8 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
                                                       @Param("to") LocalDateTime to);
     boolean existsByCustomerId(Long customerId);
     Optional<CustomerOrder> findByCheckoutToken(String checkoutToken);
+
+    List<CustomerOrder> findByStatusAndCreatedAtBefore(String status, LocalDateTime cutoff);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<CustomerOrder> findForCheckoutTokenByCheckoutToken(String checkoutToken);
     Optional<CustomerOrder> findByIdAndCustomerEmailIgnoreCase(Long id, String email);

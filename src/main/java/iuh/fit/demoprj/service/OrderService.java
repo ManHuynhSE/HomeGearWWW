@@ -26,6 +26,20 @@ public class OrderService {
                                   String shippingAddress, BigDecimal freeShippingThreshold,
                                   BigDecimal flatShippingFee,
                                   String checkoutToken) {
+        return checkout(email, cart, recipientName, recipientPhone, shippingAddress,
+                freeShippingThreshold, flatShippingFee, checkoutToken, "COD");
+    }
+
+    @Transactional
+    public CustomerOrder checkout(String email, Map<Long, Integer> cart,
+                                  String recipientName, String recipientPhone,
+                                  String shippingAddress, BigDecimal freeShippingThreshold,
+                                  BigDecimal flatShippingFee,
+                                  String checkoutToken, String paymentMethod) {
+        String method = paymentMethod == null ? "COD" : paymentMethod.trim().toUpperCase();
+        if (!List.of("COD", "VNPAY").contains(method)) {
+            throw new IllegalArgumentException("Phương thức thanh toán không hợp lệ.");
+        }
         if (checkoutToken == null || checkoutToken.isBlank()) {
             throw new IllegalArgumentException("Phiên thanh toán không hợp lệ. Hãy thử lại.");
         }
@@ -74,7 +88,12 @@ public class OrderService {
                 ? flatShippingFee : BigDecimal.ZERO;
         CustomerOrder order = new CustomerOrder(customer, total.add(shippingFee),
                 recipientName.trim(), normalizePhone(recipientPhone), shippingAddress.trim(),
-                "COD", shippingFee, checkoutToken);
+                method, shippingFee, checkoutToken);
+        if ("VNPAY".equals(method)) {
+            // Đơn online chưa trả tiền: chờ IPN của cổng thanh toán xác nhận.
+            order.setStatus("AWAITING_PAYMENT");
+        }
+        order.setPaymentStatus("UNPAID");
         for (Product product : selected) {
             int quantity = cart.get(product.getId());
             product.setStock(product.getStock() - quantity);
@@ -132,8 +151,9 @@ public class OrderService {
     @Transactional
     public void cancelOrder(Long id, String email) {
         CustomerOrder order = findOrderForCustomer(id, email);
-        if (!"NEW".equalsIgnoreCase(order.getStatus())) {
-            throw new IllegalStateException("Chỉ có thể hủy đơn hàng khi đơn còn ở trạng thái Mới.");
+        if (!"NEW".equalsIgnoreCase(order.getStatus())
+                && !"AWAITING_PAYMENT".equalsIgnoreCase(order.getStatus())) {
+            throw new IllegalStateException("Chỉ có thể hủy đơn hàng khi đơn còn ở trạng thái Mới hoặc Chờ thanh toán.");
         }
         for (OrderItem item : order.getItems()) {
             Product product = item.getProduct();

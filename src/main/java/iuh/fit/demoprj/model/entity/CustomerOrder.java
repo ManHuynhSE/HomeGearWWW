@@ -44,6 +44,10 @@ public class CustomerOrder {
     @Column(nullable = false)
     private String status = "NEW";
 
+    /** UNPAID / PAID / FAILED / EXPIRED — trạng thái thanh toán online (COD giữ UNPAID). */
+    @Column(length = 16)
+    private String paymentStatus = "UNPAID";
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<OrderItem> items = new ArrayList<>();
 
@@ -77,8 +81,10 @@ public class CustomerOrder {
     public String getPaymentMethod() { return paymentMethod; }
     public BigDecimal getShippingFee() { return shippingFee; }
     public String getStatus() { return status; }
+    public String getPaymentStatus() { return paymentStatus; }
     public List<OrderItem> getItems() { return items; }
     public void addItem(OrderItem item) { items.add(item); item.setOrder(this); }
     public void setStatus(String status) { this.status = status; }
+    public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
 }
 
