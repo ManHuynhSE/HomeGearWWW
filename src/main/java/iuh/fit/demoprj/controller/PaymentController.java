@@ -55,6 +55,7 @@ public class PaymentController {
      * Tra bằng mã giao dịch (txnRef), không yêu cầu đăng nhập: trình duyệt
      * quay về từ VNPay có thể không còn session, và txnRef đã in sẵn trên
      * chính trang kết quả nên không lộ thêm thông tin gì.
+     *
      */
     @GetMapping("/payment/status")
     @ResponseBody
