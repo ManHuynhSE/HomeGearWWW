@@ -70,6 +70,20 @@ class AdminAssistantPageTest {
     }
 
     @Test
+    void adminDashboardContainsProductModal() throws Exception {
+        mockMvc.perform(get("/admin").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"productModal\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"productForm\"")));
+    }
+
+    @Test
+    void adminProductApiNotFoundReturns404() throws Exception {
+        mockMvc.perform(get("/admin/api/products/999999").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     @Transactional
     void adminDashboardRendersTrackedProductsAndTheirMetrics() throws Exception {
         String unique = UUID.randomUUID().toString();

@@ -38,6 +38,29 @@ class DemoPrjApplicationTests {
     }
 
     @Test
+    void cartBadgeHiddenWhenCartIsEmpty() throws Exception {
+        HttpResponse<String> response = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode());
+        assertTrue(!response.body().contains("store-cart-count"));
+    }
+
+    @Test
+    void productDetailNotFoundReturns404() throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        for (String path : new String[] {"/products/999999", "/san-pham/khong-ton-tai-999999"}) {
+            HttpResponse<String> response = client.send(
+                    HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                    .header("Accept", "text/html").GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(404, response.statusCode(), path);
+            assertTrue(response.body().contains("Không tìm thấy trang"), path);
+        }
+    }
+
+    @Test
     void cartIsPublicButCheckoutRequiresAnAccount() throws Exception {
         HttpClient client = HttpClient.newHttpClient();
         HttpResponse<String> cartResponse = client.send(

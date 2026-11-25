@@ -131,12 +131,12 @@ public class CatalogService {
     }
 
     public Product getProduct(Long id) {
-        return products.findById(id).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm."));
+        return products.findById(id).orElseThrow(() -> new ProductNotFoundException("Không tìm thấy sản phẩm."));
     }
 
     public Product getActiveProduct(Long id) {
         return products.findByIdAndActiveTrue(id)
-                .orElseThrow(() -> new IllegalArgumentException("Sản phẩm không tồn tại hoặc đã ngừng kinh doanh."));
+                .orElseThrow(() -> new ProductNotFoundException("Sản phẩm không tồn tại hoặc đã ngừng kinh doanh."));
     }
 
     @Transactional(readOnly = true)
@@ -150,7 +150,7 @@ public class CatalogService {
     @Transactional(readOnly = true)
     public Product getProductDetail(Long id) {
         Product product = products.findDetailById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm."));
+                .orElseThrow(() -> new ProductNotFoundException("Không tìm thấy sản phẩm."));
         product.getSpecifications().size();
         return product;
     }
