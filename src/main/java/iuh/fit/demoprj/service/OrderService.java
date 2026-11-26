@@ -2,6 +2,7 @@ package iuh.fit.demoprj.service;
 
 import iuh.fit.demoprj.model.entity.*;
 import iuh.fit.demoprj.repository.*;
+import iuh.fit.demoprj.service.metrics.BusinessMetrics;
 import java.math.BigDecimal;
 import java.util.*;
 import org.springframework.stereotype.Service;
@@ -12,12 +13,14 @@ public class OrderService {
     private final ProductRepository products;
     private final CustomerOrderRepository orders;
     private final UserAccountRepository accounts;
+    private final BusinessMetrics metrics;
 
     public OrderService(ProductRepository products, CustomerOrderRepository orders,
-                         UserAccountRepository accounts) {
+                         UserAccountRepository accounts, BusinessMetrics metrics) {
         this.products = products;
         this.orders = orders;
         this.accounts = accounts;
+        this.metrics = metrics;
     }
 
     @Transactional
@@ -99,7 +102,9 @@ public class OrderService {
             product.setStock(product.getStock() - quantity);
             order.addItem(new OrderItem(product, quantity, product.getPrice()));
         }
-        return orders.save(order);
+        CustomerOrder saved = orders.save(order);
+        metrics.orderCreated(method);
+        return saved;
     }
 
     private void validateDeliveryDetails(String recipientName, String recipientPhone,

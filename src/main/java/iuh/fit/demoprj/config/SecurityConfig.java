@@ -42,6 +42,7 @@ public class SecurityConfig {
                                 "/reset-password", "/reset-password/**",
                                 "/cart", "/cart/**",
                                 "/payment/return", "/payment/ipn/**", "/payment/status",
+                                "/actuator/prometheus",
                                 "/css/**", "/js/**", "/images/**", "/favicon.ico",
                                 "/error", "/api/chat/**", "/api/track").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

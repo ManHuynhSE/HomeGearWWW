@@ -9,6 +9,8 @@ import iuh.fit.demoprj.repository.CustomerOrderRepository;
 import iuh.fit.demoprj.repository.ProductRepository;
 import iuh.fit.demoprj.repository.UserAccountRepository;
 import iuh.fit.demoprj.service.OrderService;
+import iuh.fit.demoprj.service.metrics.BusinessMetrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -32,7 +34,7 @@ class OrderServiceCancelTest {
         productRepository = mock(ProductRepository.class);
         orderRepository = mock(CustomerOrderRepository.class);
         accountRepository = mock(UserAccountRepository.class);
-        orderService = new OrderService(productRepository, orderRepository, accountRepository);
+        orderService = new OrderService(productRepository, orderRepository, accountRepository, new BusinessMetrics(new SimpleMeterRegistry()));
 
         customer = new UserAccount("Khách hàng", "customer@example.com", "pass", Role.CUSTOMER);
         ReflectionTestUtils.setField(customer, "id", 1L);

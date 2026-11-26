@@ -8,6 +8,7 @@ import iuh.fit.demoprj.repository.CustomerOrderRepository;
 import iuh.fit.demoprj.repository.PaymentRepository;
 import iuh.fit.demoprj.repository.ProductRepository;
 import iuh.fit.demoprj.service.payment.PaymentProvider;
+import iuh.fit.demoprj.service.metrics.BusinessMetrics;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -48,6 +49,7 @@ public class PaymentService {
     private final ProductRepository products;
     private final List<PaymentProvider> providers;
     private final MailService mailService;
+    private final BusinessMetrics metrics;
 
     @Value("${homegear.store.payment.vnpay-enabled:false}")
     private boolean vnpayEnabledFlag;
@@ -57,12 +59,13 @@ public class PaymentService {
 
     public PaymentService(PaymentRepository payments, CustomerOrderRepository orders,
                           ProductRepository products, List<PaymentProvider> providers,
-                          MailService mailService) {
+                          MailService mailService, BusinessMetrics metrics) {
         this.payments = payments;
         this.orders = orders;
         this.products = products;
         this.providers = providers;
         this.mailService = mailService;
+        this.metrics = metrics;
     }
 
     public boolean isVnpayAvailable() {
@@ -94,6 +97,7 @@ public class PaymentService {
                 + System.currentTimeMillis() + ThreadLocalRandom.current().nextInt(1000, 9999);
         Payment payment = new Payment(order, providerCode, txnRef, toVnd(order.getTotal()));
         payments.save(payment);
+        metrics.paymentAttemptCreated(providerCode);
         return provider.createPaymentUrl(order, payment, clientIp);
     }
 
@@ -107,13 +111,16 @@ public class PaymentService {
         PaymentProvider provider = findProvider(providerCode);
         PaymentProvider.PaymentVerification verification = provider.verifyCallback(params);
         if (!verification.signatureValid()) {
+            metrics.ipnOutcome("invalid_signature");
             return new CallbackResult(CallbackOutcome.INVALID_SIGNATURE, null, null);
         }
         if (verification.txnRef() == null) {
+            metrics.ipnOutcome("not_found");
             return new CallbackResult(CallbackOutcome.NOT_FOUND, null, null);
         }
         Payment payment = payments.findByTxnRef(verification.txnRef()).orElse(null);
         if (payment == null) {
+            metrics.ipnOutcome("not_found");
             return new CallbackResult(CallbackOutcome.NOT_FOUND, null, null);
         }
         payment.setResponseCode(verification.responseCode());
@@ -122,11 +129,13 @@ public class PaymentService {
         if ("SUCCESS".equals(payment.getStatus())) {
             // IPN gọi lại: ghi nhận response mới nhất, không xử lý lại.
             payments.save(payment);
+            metrics.ipnOutcome("already_processed");
             return new CallbackResult(CallbackOutcome.ALREADY_PROCESSED, payment, order);
         }
         if (verification.amount() != payment.getAmount()) {
             payment.setStatus("FAILED");
             payments.save(payment);
+            metrics.ipnOutcome("invalid_amount");
             return new CallbackResult(CallbackOutcome.INVALID_AMOUNT, payment, order);
         }
         if (verification.success()) {
@@ -144,12 +153,14 @@ public class PaymentService {
                 order.setPaymentStatus("PAID");
                 orders.save(order);
             }
+            metrics.ipnOutcome("success");
             return new CallbackResult(CallbackOutcome.SUCCESS, payment, order);
         }
         payment.setStatus("FAILED");
         payments.save(payment);
         order.setPaymentStatus("FAILED");
         orders.save(order);
+        metrics.ipnOutcome("failed");
         return new CallbackResult(CallbackOutcome.FAILED, payment, order);
     }
 
@@ -230,6 +241,7 @@ public class PaymentService {
             order.setPaymentStatus("EXPIRED");
             orders.save(order);
         }
+        metrics.ordersExpired(stale.size());
     }
 
     private PaymentProvider findProvider(String providerCode) {
