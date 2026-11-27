@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Điều phối thanh toán online: tạo lần thử thanh toán, xử lý callback
  * (return URL / IPN) và dọn đơn quá hạn chưa trả.
- *
  * Quy tắc an toàn (theo plan đã chốt):
  * - Chỉ IPN mới đổi trạng thái đơn; return URL chỉ để hiển thị.
  * - Callback chỉ được tin khi chữ ký đúng VÀ txnRef tồn tại VÀ số tiền
