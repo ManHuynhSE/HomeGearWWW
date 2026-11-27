@@ -281,7 +281,7 @@ public class CartController {
                 return "redirect:" + payUrl;
             }
 
-            // The order is saved; a mail failure must not fail the checkout.
+            // Đơn hàng đã được lưu; lỗi gửi email không được làm gián đoạn quá trình thanh toán.
             boolean emailSent = false;
             if (mailService != null) {
                 try {
@@ -323,7 +323,7 @@ public class CartController {
         List<CartLine> lines = new ArrayList<>();
         int removedCount = 0;
         if (cart != null && !cart.isEmpty()) {
-            // Only products still on sale belong in the cart.
+            // Chỉ những sản phẩm còn đang được bán mới được phép có trong giỏ hàng.
             Map<Long, Product> activeById = new HashMap<>();
             for (Product product : catalog.findActiveProductsByIds(new ArrayList<>(cart.keySet()))) {
                 activeById.put(product.getId(), product);
