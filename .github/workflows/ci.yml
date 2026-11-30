@@ -23,6 +23,10 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: sapassword
           # MAIL_* không set: MailService fail-soft, test vẫn pass
+          # VNPay: test chỉ ký/kiểm tra chữ ký nội bộ, không gọi sandbox thật.
+          # Giá trị giả, chỉ để provider được coi là "đã cấu hình" (không blank).
+          VNPAY_TMN_CODE: TESTTMN1
+          VNPAY_HASH_SECRET: 0123456789abcdef0123456789abcdef
       - run: ./mvnw -B package -DskipTests
       - uses: actions/upload-artifact@v4
         with: { name: homegear-jar, path: target/*.jar }
