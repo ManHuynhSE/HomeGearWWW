@@ -1,0 +1,28 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request: { branches: [main] }
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: sapassword
+          MARIADB_DATABASE: demoprj
+        ports: ["3306:3306"]
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=10s
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '17', distribution: 'temurin', cache: 'maven' }
+      - run: ./mvnw -B test
+        env:
+          DB_URL: jdbc:mariadb://127.0.0.1:3306/demoprj
+          DB_USERNAME: root
+          DB_PASSWORD: sapassword
+          # MAIL_* không set: MailService fail-soft, test vẫn pass
+      - run: ./mvnw -B package -DskipTests
+      - uses: actions/upload-artifact@v4
+        with: { name: homegear-jar, path: target/*.jar }
