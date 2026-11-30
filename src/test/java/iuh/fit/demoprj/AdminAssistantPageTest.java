@@ -182,8 +182,10 @@ class AdminAssistantPageTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"hg-store-chat-panel\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"csrf-token\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"csrf-header-name\"")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/chat.js")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/tracker.js")));
+                // Static resources are fingerprinted (chat-<hash>.js) by the resource
+                // chain, so the page references the versioned URL, not the plain file name.
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/chat-")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/tracker-")));
     }
 
     @Test

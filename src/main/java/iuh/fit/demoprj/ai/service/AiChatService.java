@@ -1,13 +1,19 @@
 package iuh.fit.demoprj.ai.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 @Service
 public class AiChatService {
+    private static final Logger logger = LoggerFactory.getLogger(AiChatService.class);
+
     private final ObjectProvider<ChatClient> storeChatClient;
     private final ObjectProvider<ChatClient> adminChatClient;
     private final ChatMemory chatMemory;
@@ -37,13 +43,20 @@ public class AiChatService {
             throw new AiServiceUnavailableException();
         }
         try {
-            String reply = chatClient.prompt()
+            ChatResponse chatResponse = chatClient.prompt()
                     .user(message)
                     .advisors(advisors -> advisors.param(ChatMemory.CONVERSATION_ID, conversationId))
                     .call()
-                    .content();
+                    .chatResponse();
+            Generation result = chatResponse.getResult();
+            String reply = result.getOutput().getText();
             if (reply == null || reply.isBlank()) {
                 throw new IllegalStateException("AI provider returned an empty response.");
+            }
+            String finishReason = result.getMetadata() == null ? null : result.getMetadata().getFinishReason();
+            if ("MAX_TOKENS".equals(finishReason)) {
+                logger.warn("AI reply stopped at the output token limit (finishReason=MAX_TOKENS) for conversation {}.",
+                        conversationId);
             }
             return reply;
         } catch (RuntimeException exception) {

@@ -110,7 +110,7 @@ public class AiConfig {
                 .defaultTools(tools)
                 .defaultOptions(GoogleGenAiChatOptions.builder()
                         .temperature(0.3)
-                        .maxOutputTokens(1024))
+                        .maxOutputTokens(4096))
                 .build();
     }
 
@@ -126,7 +126,7 @@ public class AiConfig {
                 .defaultTools(adminTools)
                 .defaultOptions(GoogleGenAiChatOptions.builder()
                         .temperature(0.2)
-                        .maxOutputTokens(1200))
+                        .maxOutputTokens(2048))
                 .build();
     }
 
