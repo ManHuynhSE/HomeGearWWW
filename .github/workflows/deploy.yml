@@ -49,8 +49,8 @@ jobs:
           port: ${{ secrets.VPS_SSH_PORT }}
           script: |
             set -e
-            sudo cp /opt/homegear/app.jar /opt/homegear/app.jar.bak || true
-            sudo mv /home/admin/DemoPrj-*.jar /opt/homegear/app.jar
+            sudo cp /opt/homegear/app.jar /opt/homegear/app.jar.bak 2>/dev/null || true
+            sudo mv /home/admin/HomeGearWWW-*.jar /opt/homegear/app.jar
             sudo chown homegear:homegear /opt/homegear/app.jar
             sudo systemctl restart homegear
             OK=0
