@@ -10,11 +10,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import iuh.fit.demoprj.model.entity.Category;
 import iuh.fit.demoprj.model.entity.CustomerOrder;
 import iuh.fit.demoprj.model.entity.Payment;
+import iuh.fit.demoprj.model.entity.Product;
+import iuh.fit.demoprj.model.entity.UserAccount;
+import iuh.fit.demoprj.model.enums.Role;
+import iuh.fit.demoprj.repository.CategoryRepository;
 import iuh.fit.demoprj.repository.CustomerOrderRepository;
 import iuh.fit.demoprj.repository.PaymentRepository;
 import iuh.fit.demoprj.repository.ProductRepository;
+import iuh.fit.demoprj.repository.UserAccountRepository;
 import iuh.fit.demoprj.service.OrderService;
 import iuh.fit.demoprj.service.PaymentService;
 import java.math.BigDecimal;
@@ -29,6 +35,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -69,13 +76,40 @@ class PaymentCallbackTest {
     @Autowired
     private ProductRepository productRepository;
 
+    @Autowired
+    private UserAccountRepository userAccountRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
     @Value("${homegear.payment.vnpay.hash-secret}")
     private String hashSecret;
 
     private static final String ADMIN_EMAIL = "admin@demoprj.local";
 
+    private Long testProductId;
+
+    /**
+     * Test tự tạo dữ liệu của nó (tài khoản admin + 1 sản phẩm) thay vì dựa vào
+     * dữ liệu seed trong DB — DB trống trên CI không có admin@demoprj.local
+     * cũng không có sản phẩm id 33 nên 8 test dùng createVnpayOrder đều rớt.
+     * Chạy trong transaction của test nên rollback sau mỗi test.
+     */
+    @BeforeEach
+    void setUpTestData() {
+        if (userAccountRepository.findByEmailIgnoreCase(ADMIN_EMAIL).isEmpty()) {
+            userAccountRepository.save(new UserAccount("Administrator", ADMIN_EMAIL,
+                    "test-password-not-used", Role.ADMIN));
+        }
+        Category category = categoryRepository.findAll().stream().findFirst()
+                .orElseGet(() -> categoryRepository.save(new Category("Thiết bị kiểm thử")));
+        Product product = productRepository.save(new Product("Máy lọc không khí HEPA kiểm thử",
+                BigDecimal.valueOf(3290000), 10, "Sản phẩm tạo cho test VNPay.", category));
+        testProductId = product.getId();
+    }
+
     private CustomerOrder createVnpayOrder() {
-        return orderService.checkout(ADMIN_EMAIL, Map.of(33L, 1),
+        return orderService.checkout(ADMIN_EMAIL, Map.of(testProductId, 1),
                 "Người nhận", "0912345678", "1 Đường A, TP HCM",
                 BigDecimal.valueOf(500_000), BigDecimal.valueOf(30_000),
                 UUID.randomUUID().toString(), "VNPAY");
@@ -107,7 +141,7 @@ class PaymentCallbackTest {
         MvcResult result = mockMvc.perform(post("/checkout")
                         .with(user(ADMIN_EMAIL).roles("ADMIN"))
                         .with(csrf())
-                        .sessionAttrs(Map.of("cart", Map.of(33L, 1), "checkoutToken", token))
+                        .sessionAttrs(Map.of("cart", Map.of(testProductId, 1), "checkoutToken", token))
                         .param("checkoutToken", token)
                         .param("recipientName", "Người nhận")
                         .param("recipientPhone", "0912345678")
@@ -239,7 +273,7 @@ class PaymentCallbackTest {
         CustomerOrder order = createVnpayOrder();
         // Đơn chờ trả thật sự có một lần thử thanh toán PENDING.
         paymentService.createPaymentUrl(order, "VNPAY", "127.0.0.1");
-        int stockAfterCheckout = productRepository.findById(33L).orElseThrow().getStock();
+        int stockAfterCheckout = productRepository.findById(testProductId).orElseThrow().getStock();
         ReflectionTestUtils.setField(order, "createdAt", LocalDateTime.now().minusMinutes(31));
         orderRepository.save(order);
 
@@ -249,7 +283,7 @@ class PaymentCallbackTest {
         assertEquals("CANCELLED", expired.getStatus());
         assertEquals("EXPIRED", expired.getPaymentStatus());
         assertEquals("EXPIRED", paymentRepository.findByOrderId(order.getId()).get(0).getStatus());
-        assertEquals(stockAfterCheckout + 1, productRepository.findById(33L).orElseThrow().getStock());
+        assertEquals(stockAfterCheckout + 1, productRepository.findById(testProductId).orElseThrow().getStock());
     }
 
     private static Map<String, String> parseQuery(String url) {

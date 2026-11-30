@@ -3,13 +3,23 @@ package iuh.fit.demoprj;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import iuh.fit.demoprj.model.entity.Category;
+import iuh.fit.demoprj.model.entity.Product;
+import iuh.fit.demoprj.model.entity.ProductSpecification;
+import iuh.fit.demoprj.repository.CategoryRepository;
+import iuh.fit.demoprj.repository.ProductRepository;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
@@ -18,6 +28,39 @@ class DemoPrjApplicationTests {
 
     @LocalServerPort
     private int port;
+
+    @Autowired
+    private ProductRepository productRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    private Product suggestionProduct;
+
+    /**
+     * productCatalogRenders cần ít nhất 1 sản phẩm khớp từ khóa "Hu" để gợi ý
+     * trả về URL. Test tự tạo rồi dọn sau mỗi test — DB trống trên CI không có
+     * sản phẩm nào nên assertion gợi ý rớt. Class này gọi HTTP thật (không
+     * @Transactional) nên dữ liệu được commit và server nhìn thấy ngay.
+     */
+    @BeforeEach
+    void setUpSuggestionProduct() {
+        Category category = categoryRepository.findAll().stream().findFirst()
+                .orElseGet(() -> categoryRepository.save(new Category("Thiết bị kiểm thử")));
+        Product product = new Product("Máy hút bụi kiểm thử",
+                new BigDecimal("1290000"), 10, "Sản phẩm tạo cho test gợi ý.", category);
+        product.setSpecifications(List.of(
+                new ProductSpecification("cong-suat", "Công suất", "1200", "W", 0)));
+        suggestionProduct = productRepository.save(product);
+    }
+
+    @AfterEach
+    void cleanUpSuggestionProduct() {
+        if (suggestionProduct != null && suggestionProduct.getId() != null) {
+            productRepository.deleteById(suggestionProduct.getId());
+            suggestionProduct = null;
+        }
+    }
 
     @Test
     void contextLoads() {
