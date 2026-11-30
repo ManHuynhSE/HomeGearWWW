@@ -3,6 +3,7 @@ package iuh.fit.demoprj;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import iuh.fit.demoprj.service.metrics.BusinessMetrics;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,11 @@ class MetricsEndpointTest {
 
     @Test
     void prometheusEndpointIsPublicAndExposesJvmMetrics() throws Exception {
+        // Timer http_server_requests chỉ xuất hiện sau khi có ít nhất 1 request
+        // được ghi nhận; tự tạo 1 request trước khi scrape để test không phụ
+        // thuộc vào test class nào chạy trước trong cùng context.
+        mockMvc.perform(get("/")).andExpect(status().isOk());
+
         MvcResult result = mockMvc.perform(get("/actuator/prometheus"))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -48,17 +54,28 @@ class MetricsEndpointTest {
 
     @Test
     void businessCountersAreRegistered() {
+        // Counter là global trong context dùng chung giữa các test class nên
+        // giá trị tuyệt đối phụ thuộc thứ tự chạy (trên CI đã có 8 lần tạo
+        // payment VNPay trước test này). Chỉ assert phần TĂNG thêm.
+        double ordersBefore = count("homegear.orders.created", "method", "COD");
+        double paymentsBefore = count("homegear.payments.created", "provider", "VNPAY");
+        double ipnBefore = count("homegear.payments.ipn", "outcome", "success");
+        double expiredBefore = count("homegear.orders.expired");
+
         businessMetrics.orderCreated("COD");
         businessMetrics.paymentAttemptCreated("VNPAY");
         businessMetrics.ipnOutcome("success");
         businessMetrics.ordersExpired(2);
 
-        assertEquals(1.0, meterRegistry.get("homegear.orders.created")
-                .tag("method", "COD").counter().count());
-        assertEquals(1.0, meterRegistry.get("homegear.payments.created")
-                .tag("provider", "VNPAY").counter().count());
-        assertEquals(1.0, meterRegistry.get("homegear.payments.ipn")
-                .tag("outcome", "success").counter().count());
-        assertEquals(2.0, meterRegistry.get("homegear.orders.expired").counter().count());
+        assertEquals(1.0, count("homegear.orders.created", "method", "COD") - ordersBefore);
+        assertEquals(1.0, count("homegear.payments.created", "provider", "VNPAY") - paymentsBefore);
+        assertEquals(1.0, count("homegear.payments.ipn", "outcome", "success") - ipnBefore);
+        assertEquals(2.0, count("homegear.orders.expired") - expiredBefore);
+    }
+
+    /** Giá trị counter, 0.0 nếu counter chưa tồn tại trong registry. */
+    private double count(String name, String... tags) {
+        Counter counter = meterRegistry.find(name).tags(tags).counter();
+        return counter == null ? 0.0 : counter.count();
     }
 }
