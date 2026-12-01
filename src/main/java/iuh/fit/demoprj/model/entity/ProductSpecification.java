@@ -49,4 +49,8 @@ public class ProductSpecification {
     public int getDisplayOrder() { return displayOrder; }
     public Product getProduct() { return product; }
     public void setProduct(Product product) { this.product = product; }
+    public void setLabel(String label) { this.label = label; }
+    public void setValue(String value) { this.value = value; }
+    public void setUnit(String unit) { this.unit = unit; }
+    public void setDisplayOrder(int displayOrder) { this.displayOrder = displayOrder; }
 }

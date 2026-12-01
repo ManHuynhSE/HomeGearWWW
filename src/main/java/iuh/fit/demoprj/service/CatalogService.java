@@ -8,7 +8,9 @@ import java.util.List;
 import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -235,11 +237,36 @@ public class CatalogService {
         product.setStock(stock);
         product.setActive(active);
         product.setDescription(description == null ? "" : description.trim());
-        product.setSpecifications(specifications);
+        mergeSpecifications(product, specifications);
         product.setCategory(category);
         Product saved = products.save(product);
         eventPublisher.publishEvent(new ProductCatalogChangedEvent(saved.getId()));
         return saved;
+    }
+
+    // Cập nhật thông số theo key thay vì xóa hết rồi thêm mới: key nào đã có
+    // thì sửa tại chỗ trên dòng cũ (UPDATE), key nào mới thì thêm, key nào
+    // không còn thì mới xóa. Cách xóa-hết-thêm-mới làm Hibernate INSERT dòng
+    // mới trước khi DELETE dòng cũ nên đụng unique key (product_id, spec_key).
+    private void mergeSpecifications(Product product, List<ProductSpecification> specifications) {
+        Map<String, ProductSpecification> existingByKey = new HashMap<>();
+        for (ProductSpecification existing : product.getSpecifications()) {
+            existingByKey.put(existing.getSpecKey(), existing);
+        }
+        List<ProductSpecification> merged = new ArrayList<>();
+        for (ProductSpecification specification : specifications) {
+            ProductSpecification existing = existingByKey.get(specification.getSpecKey());
+            if (existing != null) {
+                existing.setLabel(specification.getLabel());
+                existing.setValue(specification.getValue());
+                existing.setUnit(specification.getUnit());
+                existing.setDisplayOrder(specification.getDisplayOrder());
+                merged.add(existing);
+            } else {
+                merged.add(specification);
+            }
+        }
+        product.setSpecifications(merged);
     }
 
     private List<ProductSpecification> parseSpecifications(String text) {
