@@ -6,14 +6,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import iuh.fit.demoprj.model.entity.Category;
 import iuh.fit.demoprj.model.entity.Product;
 import iuh.fit.demoprj.model.entity.ProductSpecification;
+import iuh.fit.demoprj.model.entity.CustomerOrder;
+import iuh.fit.demoprj.model.entity.UserAccount;
+import iuh.fit.demoprj.model.enums.Role;
+import iuh.fit.demoprj.repository.CustomerOrderRepository;
+import iuh.fit.demoprj.repository.UserAccountRepository;
+import iuh.fit.demoprj.service.OrderService;
 import iuh.fit.demoprj.repository.CategoryRepository;
 import iuh.fit.demoprj.repository.ProductRepository;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.net.CookieManager;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
@@ -22,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class DemoPrjApplicationTests {
@@ -36,6 +48,18 @@ class DemoPrjApplicationTests {
     private CategoryRepository categoryRepository;
 
     private Product suggestionProduct;
+
+    @Autowired
+    private UserAccountRepository accountRepository;
+
+    @Autowired
+    private CustomerOrderRepository orderRepository;
+
+    @Autowired
+    private OrderService orderService;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     /**
      * productCatalogRenders cần ít nhất 1 sản phẩm khớp từ khóa "Hu" để gợi ý
@@ -100,6 +124,62 @@ class DemoPrjApplicationTests {
                     HttpResponse.BodyHandlers.ofString());
             assertEquals(404, response.statusCode(), path);
             assertTrue(response.body().contains("Không tìm thấy trang"), path);
+        }
+    }
+
+
+    @Test
+    void customerOrderDetailRendersWithLineSubtotalAndCancelModal() throws Exception {
+        // Hoi quy cho loi EL1033E o order-detail.html:134 — SpEL khong phan
+        // giai duoc T(BigDecimal).valueOf(Integer) nen trang chi tiet don hang
+        // vo 500 voi moi don co san pham, modal huy don khong toi duoc trinh
+        // duyet va nut "Huy don hang" bam khong co tac dung.
+        String email = "order-detail-" + UUID.randomUUID() + "@example.com";
+        accountRepository.save(new UserAccount(
+                "Khach kiem thu", email, passwordEncoder.encode("Test@1234"), Role.CUSTOMER));
+        CustomerOrder order = null;
+        try {
+            order = orderService.checkout(email, Map.of(suggestionProduct.getId(), 2),
+                    "Nguoi nhan kiem thu", "0912345678", "1 Duong Kiem Thu",
+                    BigDecimal.valueOf(500_000), BigDecimal.valueOf(30_000),
+                    "od-" + UUID.randomUUID().toString().replace("-", ""));
+            assertEquals("NEW", order.getStatus());
+
+            HttpClient client = HttpClient.newBuilder()
+                    .cookieHandler(new CookieManager())
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .build();
+            HttpResponse<String> loginPage = client.send(
+                    HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/login"))
+                            .GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, loginPage.statusCode());
+            Matcher csrf = Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"")
+                    .matcher(loginPage.body());
+            assertTrue(csrf.find(), "login page should render a CSRF token");
+            String form = "username=" + URLEncoder.encode(email, StandardCharsets.UTF_8)
+                    + "&password=" + URLEncoder.encode("Test@1234", StandardCharsets.UTF_8)
+                    + "&_csrf=" + URLEncoder.encode(csrf.group(1), StandardCharsets.UTF_8);
+            HttpResponse<String> loggedIn = client.send(
+                    HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/login"))
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .POST(HttpRequest.BodyPublishers.ofString(form)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals("/products", loggedIn.uri().getPath(), "login should redirect to /products");
+
+            HttpResponse<String> detail = client.send(
+                    HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/orders/" + order.getId()))
+                            .GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, detail.statusCode(), "order detail page should render");
+            assertTrue(detail.body().contains("cancelOrderModal"), "cancel modal should render");
+            assertTrue(detail.body().contains("Hủy đơn hàng"), "cancel button should render");
+            assertTrue(detail.body().contains("2.580.000"), "line subtotal 2 x 1.290.000 should render");
+        } finally {
+            if (order != null && order.getId() != null) {
+                orderRepository.deleteById(order.getId());
+            }
+            accountRepository.findByEmailIgnoreCase(email).ifPresent(accountRepository::delete);
         }
     }
 
