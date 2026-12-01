@@ -1,6 +1,7 @@
 # HomeGear
 
 Ứng dụng thương mại điện tử thiết bị gia đình: Spring Boot + Thymeleaf + Spring Data JPA + MariaDB, có chatbot AI (Google Gemini), thanh toán VNPay và upload ảnh sản phẩm lên Amazon S3. Chạy local trực tiếp, không cần Docker.
+Link: https://homegear.manhuynh.ggff.net/
 
 ## Chạy nhanh trong 5 phút
 
