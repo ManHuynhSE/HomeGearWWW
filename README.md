@@ -170,6 +170,19 @@ Bucket chứa ảnh sản phẩm cần public-read cho object ảnh: chỉ bật
 
 Nếu chưa cấu hình S3, shop vẫn chạy bình thường, chỉ tính năng upload ảnh sản phẩm trong trang quản trị là chưa dùng được. Ảnh trong dữ liệu mẫu host ngoài nên vẫn hiển thị được. Trong trang quản trị, mỗi lần upload tối đa 5 ảnh JPEG/PNG/WebP, mỗi ảnh không quá 5 MB; ảnh được lưu dưới key `products/<id>/<UUID>.<ext>` và không bao giờ bị ghi đè.
 
+## API docs — Swagger / OpenAPI
+
+Tài liệu API tự sinh bằng springdoc-openapi (không cần annotation):
+
+- Mở Swagger UI: http://localhost:8080/swagger-ui.html
+- File đặc tả OpenAPI (JSON): http://localhost:8080/v3/api-docs
+
+Ghi chú:
+
+- Các endpoint `/api/chat`, `/api/track` mở công khai; `/api/admin/**` phải đăng nhập tài khoản ADMIN trên cùng trình duyệt trước.
+- Gọi thử các endpoint POST trong Swagger UI cần kèm header `X-CSRF-TOKEN` (lấy từ meta `csrf-token` trên trang web), vì CSRF đang bật mặc định.
+- Trên production, nếu không muốn lộ tài liệu API thì tắt bằng `springdoc.api-docs.enabled=false` và `springdoc.swagger-ui.enabled=false`.
+
 ## Kiểm thử
 
 ```powershell
