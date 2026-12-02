@@ -43,6 +43,7 @@ public class SecurityConfig {
                                 "/cart", "/cart/**",
                                 "/payment/return", "/payment/ipn/**", "/payment/status",
                                 "/actuator/prometheus",
+                                "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
                                 "/css/**", "/js/**", "/images/**", "/favicon.ico",
                                 "/error", "/api/chat/**", "/api/track").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
